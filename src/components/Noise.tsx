@@ -92,19 +92,18 @@ export default function Noise() {
           float diff = max(dot(normal, lightDir), 0.0);
           float rim = pow(1.0 - max(normal.z, 0.0), 2.0);
 
-          vec3 cold = vec3(0.1, 0.22, 0.5);
-          vec3 warm = vec3(0.8, 0.32, 0.5);
-          vec3 hot = vec3(1.0, 0.7, 0.4);
-          float dens = smoothstep(0.4, 0.7, n);
-          vec3 base = mix(cold, warm, dens);
-          base = mix(base, hot, smoothstep(0.65, 0.85, n));
+          // Soft, easy on the eyes: muted teal + soft lavender
+          vec3 softA = vec3(0.35, 0.55, 0.62);   // muted teal
+          vec3 softB = vec3(0.62, 0.52, 0.68);   // soft lavender
+          float dens = smoothstep(0.38, 0.72, n);
+          vec3 base = mix(softA, softB, dens);
 
-          vec3 col = base * (0.4 + diff * 0.7) + rim * vec3(0.35, 0.55, 0.9) * 0.5;
+          vec3 col = base * (0.45 + diff * 0.55) + rim * softA * 0.35;
 
           float vig = 1.0 - smoothstep(0.7, 1.5, length(uv));
           col *= vig;
 
-          float alpha = smoothstep(0.32, 0.5, n) * vig * 0.9;
+          float alpha = smoothstep(0.30, 0.52, n) * vig * 0.85;
           if (alpha < 0.04) discard;
 
           gl_FragColor = vec4(col, alpha);
