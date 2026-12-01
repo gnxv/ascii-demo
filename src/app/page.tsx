@@ -5,6 +5,7 @@ import ThreeFishSchool from "@/components/ThreeFishSchool";
 import AsciiBlackHole from "@/components/AsciiBlackHole";
 import OceanStorm from "@/components/OceanStorm";
 import Nebula from "@/components/Nebula";
+import FractalNebula from "@/components/FractalNebula";
 import AsciiFrogs from "@/components/AsciiFrogs";
 
 import { useEffect, useRef } from "react";
@@ -82,7 +83,6 @@ function Snow() {
         });
       }
     }
-    // gradient night sky
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, "#050814");
     g.addColorStop(1, "#0c1428");
@@ -129,13 +129,11 @@ function Physics() {
       const dx = mouse.x - p.x;
       const dy = mouse.y - p.y;
       const d = Math.sqrt(dx * dx + dy * dy) || 1;
-      // attract within range, gentle repulsion very close
       let force = 0;
       if (d < 200) force = (200 - d) * 0.0018;
       if (d < 40) force = -0.12;
       p.vx += (dx / d) * force;
       p.vy += (dy / d) * force;
-      // mild mutual repulsion
       parts.current.forEach((o, j) => {
         if (i === j) return;
         const ox = p.x - o.x;
@@ -258,6 +256,7 @@ export default function Home() {
   const scenes = [
     { id: "jellyfish", title: "", component: <AsciiJellyfish />, bg: "bg-black" },
     { id: "nebula", title: "", component: <Nebula />, bg: "bg-black" },
+    { id: "fractal", title: "", component: <FractalNebula />, bg: "bg-black" },
     { id: "fish", title: "", component: <ThreeFishSchool />, bg: "bg-black" },
     { id: "blackhole", title: "", component: <AsciiBlackHole />, bg: "bg-black" },
     { id: "ocean", title: "", component: <OceanStorm />, bg: "bg-black" },
