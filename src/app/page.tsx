@@ -69,6 +69,25 @@ function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number, t
 
 function Snow() {
   const flakes = useRef<{ x: number; y: number; s: number; v: number; phase: number; char: string }[]>([]);
+  const cat = useRef({ x: 0, dir: 1, phase: 0 });
+
+  const catFrames = [
+    [
+      "  /\\_/\\  ",
+      " ( o.o ) ",
+      "  > ^ <  ",
+      " /|   |\\ ",
+      "(_|   |_) ",
+    ],
+    [
+      "  /\\_/\\  ",
+      " ( o.o ) ",
+      "  > ^ <  ",
+      " /|   |\\ ",
+      "(_|  _|_) ",
+    ],
+  ];
+
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => {
     if (flakes.current.length === 0) {
       const chars = ["*", "·", "•", "❄", "+", "·", "◦"];
@@ -82,14 +101,16 @@ function Snow() {
           char: chars[i % chars.length],
         });
       }
+      cat.current.x = w * 0.2;
     }
+
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, "#050814");
     g.addColorStop(1, "#0c1428");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    flakes.current.forEach((p, i) => {
+    flakes.current.forEach((p) => {
       p.y += p.v;
       p.x += Math.sin(t * 0.8 + p.phase) * 0.45;
       if (p.y > h + 10) {
@@ -101,6 +122,26 @@ function Snow() {
       ctx.fillStyle = `rgba(230, 240, 255, ${alpha})`;
       ctx.fillText(p.char, p.x, p.y);
     });
+
+    // Walking cat
+    const c = cat.current;
+    c.x += c.dir * 1.4;
+    if (c.x > w - 80) c.dir = -1;
+    if (c.x < 40) c.dir = 1;
+    c.phase += 0.12;
+    const frame = catFrames[Math.floor(c.phase) % 2];
+    const catY = h * 0.72;
+    ctx.font = "16px monospace";
+    ctx.fillStyle = "rgba(240, 230, 255, 0.9)";
+    ctx.textAlign = "left";
+    const scale = c.dir === 1 ? 1 : -1;
+    ctx.save();
+    ctx.translate(c.x, catY);
+    if (scale < 0) ctx.scale(-1, 1);
+    frame.forEach((line, i) => {
+      ctx.fillText(line, 0, i * 18);
+    });
+    ctx.restore();
   };
   const ref = useCanvas(draw);
   return <canvas ref={ref} className="w-full h-full" />;
