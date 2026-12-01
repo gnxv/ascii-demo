@@ -69,22 +69,21 @@ function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number, t
 
 function Snow() {
   const flakes = useRef<{ x: number; y: number; s: number; v: number; phase: number; char: string }[]>([]);
-  const cat = useRef({ x: 0, dir: 1, phase: 0 });
+  const zs = useRef<{ x: number; y: number; age: number; size: number }[]>([]);
 
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => {
     if (flakes.current.length === 0) {
       const chars = ["*", "·", "•", "❄", "+", "·", "◦"];
-      for (let i = 0; i < 180; i++) {
+      for (let i = 0; i < 160; i++) {
         flakes.current.push({
           x: Math.random() * w,
           y: Math.random() * h,
-          s: 9 + Math.random() * 14,
-          v: 0.25 + Math.random() * 1.1,
+          s: 9 + Math.random() * 13,
+          v: 0.22 + Math.random() * 1.0,
           phase: Math.random() * Math.PI * 2,
           char: chars[i % chars.length],
         });
       }
-      cat.current.x = w * 0.18;
     }
 
     const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -95,119 +94,99 @@ function Snow() {
 
     flakes.current.forEach((p) => {
       p.y += p.v;
-      p.x += Math.sin(t * 0.8 + p.phase) * 0.45;
+      p.x += Math.sin(t * 0.7 + p.phase) * 0.4;
       if (p.y > h + 10) {
         p.y = -10;
         p.x = Math.random() * w;
       }
-      const alpha = 0.35 + Math.sin(t * 1.5 + p.phase) * 0.25;
+      const alpha = 0.32 + Math.sin(t * 1.4 + p.phase) * 0.22;
       ctx.font = `${p.s}px monospace`;
-      ctx.fillStyle = `rgba(230, 240, 255, ${alpha})`;
+      ctx.fillStyle = `rgba(225, 235, 255, ${alpha})`;
       ctx.fillText(p.char, p.x, p.y);
     });
 
-    // Denser cat-like form
-    const c = cat.current;
-    c.x += c.dir * 1.15;
-    if (c.x > w - 130) c.dir = -1;
-    if (c.x < 50) c.dir = 1;
-    c.phase += 0.085;
+    // Sleeping cat — side view, based on ascii.rest/cat form
+    const cx = w * 0.48;
+    const cy = h * 0.62;
+    const breath = Math.sin(t * 0.8) * 0.5 + 0.5; // 0..1
+    const scale = 1.15;
 
-    const walk = c.phase;
-    const bob = Math.sin(walk * 2.2) * 2.5;
-    const cx = c.x;
-    const cy = h * 0.68 + bob;
-    const flip = c.dir;
-
-    ctx.font = "13px monospace";
+    ctx.font = "15px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const fur = ["·", "•", "◦", "+", "*", "o"];
+    ctx.fillStyle = "rgba(230, 220, 245, 0.88)";
 
-    // Body — longer cat torso with chest and haunches
-    for (let i = 0; i < 90; i++) {
-      const tnorm = i / 90;
-      const along = (tnorm - 0.5) * 52;
-      const thick = 11 + Math.sin(tnorm * Math.PI) * 6 + Math.sin(walk * 1.4) * 1.2;
-      const x = cx + along * flip;
-      const yOff = Math.sin(tnorm * Math.PI * 1.4) * 4;
-      for (let k = -2; k <= 2; k++) {
-        const y = cy + yOff + k * (thick / 3);
-        const dens = 0.65 - Math.abs(k) * 0.12;
-        ctx.fillStyle = `rgba(228, 210, 250, ${dens})`;
-        ctx.fillText(fur[(i + k + (walk * 3) | 0) % fur.length], x, y);
-      }
+    // Base silhouette points (simplified from the resting cat)
+    const drawChar = (x: number, y: number, ch: string, a = 0.85) => {
+      ctx.fillStyle = `rgba(228, 215, 245, ${a})`;
+      ctx.fillText(ch, cx + x * scale, cy + y * scale);
+    };
+
+    // Body + haunch
+    for (let i = 0; i < 28; i++) {
+      const x = -42 + i * 2.2;
+      const yBase = 6 + Math.sin(i * 0.22) * 3;
+      const rise = breath * (4 + Math.sin(i * 0.3) * 2);
+      drawChar(x, yBase - rise, i % 4 === 0 ? "-" : "·", 0.7);
+      if (i > 4 && i < 22) drawChar(x, yBase + 5, "·", 0.45);
+    }
+
+    // Back curve
+    for (let i = 0; i < 18; i++) {
+      const x = -20 + i * 2.4;
+      const y = -2 - Math.sin(i * 0.35) * 5 - breath * 3;
+      drawChar(x, y, "-", 0.75);
     }
 
     // Head
-    const hx = cx + 30 * flip;
-    const hy = cy - 12;
-    for (let i = 0; i < 36; i++) {
-      const a = (i / 36) * Math.PI * 2;
-      const rx = 11;
-      const ry = 9;
-      const x = hx + Math.cos(a) * rx * flip;
-      const y = hy + Math.sin(a) * ry;
-      ctx.fillStyle = "rgba(235, 220, 255, 0.82)";
-      ctx.fillText(i % 3 === 0 ? "•" : "·", x, y);
+    const hx = 28;
+    const hy = -8;
+    for (let a = 0; a < 20; a++) {
+      const ang = (a / 20) * Math.PI * 1.6 - 0.4;
+      const x = hx + Math.cos(ang) * 12;
+      const y = hy + Math.sin(ang) * 9;
+      drawChar(x, y, a % 3 === 0 ? "/" : "·");
     }
     // Ears
-    ctx.fillStyle = "rgba(240, 225, 255, 0.9)";
-    const ear = (ex: number, ey: number) => {
-      ctx.fillText("^", hx + ex * flip, hy + ey);
-      ctx.fillText("/", hx + (ex - 3) * flip, hy + ey + 4);
-      ctx.fillText("\\", hx + (ex + 3) * flip, hy + ey + 4);
-    };
-    ear(-7, -14);
-    ear(7, -14);
-    // Face
-    ctx.fillStyle = "rgba(255, 240, 250, 0.95)";
-    ctx.fillText("o", hx - 4 * flip, hy - 1);
-    ctx.fillText("o", hx + 4 * flip, hy - 1);
-    ctx.fillText("w", hx, hy + 4);
-    ctx.fillText("-", hx - 8 * flip, hy + 1);
-    ctx.fillText("-", hx + 8 * flip, hy + 1);
+    drawChar(hx - 6, hy - 12, "^");
+    drawChar(hx + 6, hy - 12, "^");
+    drawChar(hx - 8, hy - 8, "/");
+    drawChar(hx + 8, hy - 8, "\\");
+    // Face (sleeping)
+    drawChar(hx - 3, hy - 1, "-");
+    drawChar(hx + 3, hy - 1, "-");
+    drawChar(hx, hy + 3, "v");
 
-    // Legs with simple two-segment gait
-    const legPhase = walk * 2.4;
-    const legs = [
-      { ox: -18, phase: 0, front: false },
-      { ox: -6, phase: Math.PI, front: false },
-      { ox: 8, phase: Math.PI * 0.6, front: true },
-      { ox: 20, phase: Math.PI * 1.6, front: true },
-    ];
-    legs.forEach((leg) => {
-      const swing = Math.sin(legPhase + leg.phase) * 7;
-      const baseX = cx + leg.ox * flip;
-      const upperX = baseX + swing * 0.4 * flip;
-      const lowerX = baseX + swing * flip;
-      const hipY = cy + 10;
-      // upper
-      for (let s = 0; s < 4; s++) {
-        const y = hipY + s * 4.2;
-        ctx.fillStyle = `rgba(220, 200, 240, ${0.75 - s * 0.08})`;
-        ctx.fillText("|", upperX + (s * 0.3 * flip), y);
-      }
-      // lower
-      for (let s = 0; s < 5; s++) {
-        const y = hipY + 16 + s * 4.5;
-        ctx.fillStyle = `rgba(215, 195, 235, ${0.7 - s * 0.07})`;
-        ctx.fillText(s % 2 ? "/" : "|", lowerX, y);
-      }
-    });
+    // Front paws
+    drawChar(hx - 10, hy + 10, "(");
+    drawChar(hx - 6, hy + 11, "_");
+    drawChar(hx + 6, hy + 11, "_");
+    drawChar(hx + 10, hy + 10, ")");
 
-    // Tail — thicker and more curved
-    let tx = cx - 28 * flip;
-    let ty = cy - 2;
-    for (let s = 0; s < 14; s++) {
-      const wave = Math.sin(walk * 1.6 + s * 0.45) * 7;
-      tx += -2.8 * flip;
-      ty += wave * 0.25 - 0.6;
-      const alpha = 0.8 - s * 0.04;
-      ctx.fillStyle = `rgba(222, 205, 245, ${alpha})`;
-      ctx.fillText(s % 2 ? "~" : "∼", tx, ty);
-      if (s < 8) ctx.fillText("·", tx + 3 * flip, ty + 2);
+    // Tail base + tip
+    let tx = -48;
+    let ty = 8;
+    for (let s = 0; s < 10; s++) {
+      const lift = (s > 6 ? Math.sin(t * 1.2) * 4 : 0);
+      drawChar(tx, ty - lift, s % 2 ? "~" : "-", 0.7);
+      tx -= 2.4;
+      ty += Math.sin(s * 0.4) * 1.2;
     }
+
+    // Floating Z's
+    if (Math.random() < 0.015) {
+      zs.current.push({ x: cx + 36 * scale, y: cy - 20 * scale, age: 0, size: 12 + Math.random() * 6 });
+    }
+    zs.current = zs.current.filter((z) => z.age < 4);
+    zs.current.forEach((z) => {
+      z.age += 0.016;
+      z.y -= 0.6;
+      z.x += Math.sin(z.age * 2) * 0.4;
+      const alpha = Math.max(0, 1 - z.age / 4);
+      ctx.font = `${z.size}px monospace`;
+      ctx.fillStyle = `rgba(200, 190, 230, ${alpha * 0.7})`;
+      ctx.fillText("z", z.x, z.y);
+    });
   };
   const ref = useCanvas(draw);
   return <canvas ref={ref} className="w-full h-full" />;
