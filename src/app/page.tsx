@@ -71,33 +71,6 @@ function Snow() {
   const flakes = useRef<{ x: number; y: number; s: number; v: number; phase: number; char: string }[]>([]);
   const cat = useRef({ x: 0, dir: 1, phase: 0 });
 
-  const catFrames = [
-    [
-      "   /\\___/\\   ",
-      "  (  o   o  )  ",
-      "==(    w    )==",
-      "   \\_______/   ",
-      "    /  |  \\    ",
-      "   (_/   \\_)   ",
-    ],
-    [
-      "   /\\___/\\   ",
-      "  (  o   o  )  ",
-      "==(    w    )==",
-      "   \\_______/   ",
-      "    / |   \\    ",
-      "   (_/   _\\_)  ",
-    ],
-    [
-      "   /\\___/\\   ",
-      "  (  o   o  )  ",
-      "==(    w    )==",
-      "   \\_______/   ",
-      "   /  |   \\    ",
-      "  (_/   \\_)    ",
-    ],
-  ];
-
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => {
     if (flakes.current.length === 0) {
       const chars = ["*", "·", "•", "❄", "+", "·", "◦"];
@@ -111,7 +84,7 @@ function Snow() {
           char: chars[i % chars.length],
         });
       }
-      cat.current.x = w * 0.15;
+      cat.current.x = w * 0.2;
     }
 
     const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -133,24 +106,88 @@ function Snow() {
       ctx.fillText(p.char, p.x, p.y);
     });
 
-    // Better walking cat
+    // Procedural volumetric cat
     const c = cat.current;
-    c.x += c.dir * 1.1;
-    if (c.x > w - 140) c.dir = -1;
-    if (c.x < 30) c.dir = 1;
-    c.phase += 0.08;
-    const frame = catFrames[Math.floor(c.phase) % catFrames.length];
-    const catY = h * 0.68;
-    ctx.font = "15px monospace";
-    ctx.fillStyle = "rgba(235, 225, 250, 0.92)";
-    ctx.textAlign = "left";
-    ctx.save();
-    ctx.translate(c.x, catY);
-    if (c.dir < 0) ctx.scale(-1, 1);
-    frame.forEach((line, i) => {
-      ctx.fillText(line, 0, i * 17);
+    c.x += c.dir * 1.2;
+    if (c.x > w - 100) c.dir = -1;
+    if (c.x < 60) c.dir = 1;
+    c.phase += 0.09;
+
+    const baseY = h * 0.7;
+    const walk = c.phase;
+    const bob = Math.sin(walk * 2) * 3;
+    const cx = c.x;
+    const cy = baseY + bob;
+    const flip = c.dir;
+
+    ctx.font = "14px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const bodyChars = ["·", "•", "◦", "+", "*"];
+    // Body (oval volume)
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const rx = 28 + Math.sin(walk * 1.5) * 2;
+      const ry = 14;
+      const x = cx + Math.cos(a) * rx * flip;
+      const y = cy + Math.sin(a) * ry;
+      const dens = 0.4 + Math.sin(a * 3 + walk) * 0.3;
+      ctx.fillStyle = `rgba(230, 215, 255, ${0.55 + dens * 0.4})`;
+      const ch = bodyChars[(i + (walk * 2) | 0) % bodyChars.length];
+      ctx.fillText(ch, x, y);
+    }
+
+    // Head
+    const hx = cx + 22 * flip;
+    const hy = cy - 10;
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * Math.PI * 2;
+      const x = hx + Math.cos(a) * 12 * flip;
+      const y = hy + Math.sin(a) * 10;
+      ctx.fillStyle = "rgba(235, 220, 255, 0.8)";
+      ctx.fillText("•", x, y);
+    }
+    // Ears
+    ctx.fillStyle = "rgba(240, 225, 255, 0.9)";
+    ctx.fillText("^", hx - 7 * flip, hy - 12);
+    ctx.fillText("^", hx + 7 * flip, hy - 12);
+    // Eyes
+    ctx.fillText("o", hx - 4 * flip, hy - 2);
+    ctx.fillText("o", hx + 4 * flip, hy - 2);
+    ctx.fillText("w", hx, hy + 4);
+
+    // Legs (walking cycle)
+    const legPhase = walk * 2;
+    const legs = [
+      { ox: -14, phase: 0 },
+      { ox: -4, phase: Math.PI },
+      { ox: 6, phase: Math.PI * 0.5 },
+      { ox: 16, phase: Math.PI * 1.5 },
+    ];
+    legs.forEach((leg) => {
+      const swing = Math.sin(legPhase + leg.phase) * 8;
+      const lx = cx + leg.ox * flip + swing * flip;
+      const ly = cy + 16;
+      for (let s = 0; s < 6; s++) {
+        const y = ly + s * 5;
+        const alpha = 0.7 - s * 0.08;
+        ctx.fillStyle = `rgba(220, 205, 245, ${alpha})`;
+        ctx.fillText(s % 2 ? "|" : "/", lx, y);
+      }
     });
-    ctx.restore();
+
+    // Tail
+    let tx = cx - 26 * flip;
+    let ty = cy - 4;
+    for (let s = 0; s < 10; s++) {
+      const wave = Math.sin(walk * 1.8 + s * 0.5) * 6;
+      tx += -3.2 * flip;
+      ty += wave * 0.3 - 1.2;
+      const alpha = 0.75 - s * 0.05;
+      ctx.fillStyle = `rgba(225, 210, 250, ${alpha})`;
+      ctx.fillText(s % 2 ? "~" : "∼", tx, ty);
+    }
   };
   const ref = useCanvas(draw);
   return <canvas ref={ref} className="w-full h-full" />;
