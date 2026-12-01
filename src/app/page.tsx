@@ -73,18 +73,28 @@ function Snow() {
 
   const catFrames = [
     [
-      "  /\\_/\\  ",
-      " ( o.o ) ",
-      "  > ^ <  ",
-      " /|   |\\ ",
-      "(_|   |_) ",
+      "   /\\___/\\   ",
+      "  (  o   o  )  ",
+      "==(    w    )==",
+      "   \\_______/   ",
+      "    /  |  \\    ",
+      "   (_/   \\_)   ",
     ],
     [
-      "  /\\_/\\  ",
-      " ( o.o ) ",
-      "  > ^ <  ",
-      " /|   |\\ ",
-      "(_|  _|_) ",
+      "   /\\___/\\   ",
+      "  (  o   o  )  ",
+      "==(    w    )==",
+      "   \\_______/   ",
+      "    / |   \\    ",
+      "   (_/   _\\_)  ",
+    ],
+    [
+      "   /\\___/\\   ",
+      "  (  o   o  )  ",
+      "==(    w    )==",
+      "   \\_______/   ",
+      "   /  |   \\    ",
+      "  (_/   \\_)    ",
     ],
   ];
 
@@ -101,7 +111,7 @@ function Snow() {
           char: chars[i % chars.length],
         });
       }
-      cat.current.x = w * 0.2;
+      cat.current.x = w * 0.15;
     }
 
     const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -123,23 +133,22 @@ function Snow() {
       ctx.fillText(p.char, p.x, p.y);
     });
 
-    // Walking cat
+    // Better walking cat
     const c = cat.current;
-    c.x += c.dir * 1.4;
-    if (c.x > w - 80) c.dir = -1;
-    if (c.x < 40) c.dir = 1;
-    c.phase += 0.12;
-    const frame = catFrames[Math.floor(c.phase) % 2];
-    const catY = h * 0.72;
-    ctx.font = "16px monospace";
-    ctx.fillStyle = "rgba(240, 230, 255, 0.9)";
+    c.x += c.dir * 1.1;
+    if (c.x > w - 140) c.dir = -1;
+    if (c.x < 30) c.dir = 1;
+    c.phase += 0.08;
+    const frame = catFrames[Math.floor(c.phase) % catFrames.length];
+    const catY = h * 0.68;
+    ctx.font = "15px monospace";
+    ctx.fillStyle = "rgba(235, 225, 250, 0.92)";
     ctx.textAlign = "left";
-    const scale = c.dir === 1 ? 1 : -1;
     ctx.save();
     ctx.translate(c.x, catY);
-    if (scale < 0) ctx.scale(-1, 1);
+    if (c.dir < 0) ctx.scale(-1, 1);
     frame.forEach((line, i) => {
-      ctx.fillText(line, 0, i * 18);
+      ctx.fillText(line, 0, i * 17);
     });
     ctx.restore();
   };
