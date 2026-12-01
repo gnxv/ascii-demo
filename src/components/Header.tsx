@@ -10,6 +10,7 @@ const menuItems = [
   { label: "Black Hole", href: "#blackhole" },
   { label: "Ocean", href: "#ocean" },
   { label: "Frogs", href: "#frogs" },
+  { label: "Noise", href: "#noise" },
   { label: "Snow", href: "#snow" },
   { label: "Physics", href: "#physics" },
   { label: "Grid", href: "#grid" },
