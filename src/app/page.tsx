@@ -105,84 +105,82 @@ function Snow() {
       ctx.fillText(p.char, p.x, p.y);
     });
 
-    // Sleeping cat — larger (~1/8 of scene)
+    // Clearer sleeping cat silhouette
     const cx = w * 0.5;
-    const cy = h * 0.58;
-    const breath = Math.sin(t * 0.8) * 0.5 + 0.5;
-    const scale = Math.min(w, h) * 0.0048; // ~1/8 of scene
+    const cy = h * 0.55;
+    const breath = Math.sin(t * 0.7) * 0.5 + 0.5;
+    const scale = Math.min(w, h) * 0.0055;
 
-    ctx.font = `${Math.round(18 * (scale / 1.15))}px monospace`;
+    ctx.font = `${Math.round(20 * (scale / 1.2))}px monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    const drawChar = (x: number, y: number, ch: string, a = 0.85) => {
-      ctx.fillStyle = `rgba(228, 215, 245, ${a})`;
+    const put = (x: number, y: number, ch: string, a = 0.9) => {
+      ctx.fillStyle = `rgba(232, 218, 248, ${a})`;
       ctx.fillText(ch, cx + x * scale, cy + y * scale);
     };
 
-    // Body + haunch
-    for (let i = 0; i < 32; i++) {
-      const x = -55 + i * 2.6;
-      const yBase = 8 + Math.sin(i * 0.2) * 4;
-      const rise = breath * (6 + Math.sin(i * 0.28) * 2.5);
-      drawChar(x, yBase - rise, i % 4 === 0 ? "-" : "·", 0.72);
-      if (i > 5 && i < 26) drawChar(x, yBase + 7, "·", 0.42);
+    // Body outline — longer oval with haunch
+    for (let i = 0; i < 40; i++) {
+      const x = -70 + i * 3.2;
+      const top = -6 - Math.sin(i * 0.16) * 8 - breath * 5;
+      const bot = 14 + Math.sin(i * 0.12) * 4;
+      put(x, top, "-", 0.8);
+      if (i % 3 === 0) put(x, bot, "·", 0.55);
     }
 
-    // Back curve
-    for (let i = 0; i < 20; i++) {
-      const x = -22 + i * 2.8;
-      const y = -4 - Math.sin(i * 0.32) * 6 - breath * 4;
-      drawChar(x, y, "-", 0.78);
-    }
-
-    // Head
-    const hx = 36;
-    const hy = -10;
-    for (let a = 0; a < 24; a++) {
-      const ang = (a / 24) * Math.PI * 1.6 - 0.4;
-      const x = hx + Math.cos(ang) * 15;
-      const y = hy + Math.sin(ang) * 11;
-      drawChar(x, y, a % 3 === 0 ? "/" : "·");
+    // Head — clearer circle + ears
+    const hx = 42;
+    const hy = -14;
+    for (let a = 0; a < 28; a++) {
+      const ang = (a / 28) * Math.PI * 2;
+      const x = hx + Math.cos(ang) * 16;
+      const y = hy + Math.sin(ang) * 13;
+      put(x, y, a % 4 === 0 ? "o" : "·", 0.85);
     }
     // Ears
-    drawChar(hx - 8, hy - 16, "^");
-    drawChar(hx + 8, hy - 16, "^");
-    drawChar(hx - 10, hy - 10, "/");
-    drawChar(hx + 10, hy - 10, "\\");
-    // Face (sleeping)
-    drawChar(hx - 4, hy - 1, "-");
-    drawChar(hx + 4, hy - 1, "-");
-    drawChar(hx, hy + 4, "v");
+    put(hx - 9, hy - 18, "^");
+    put(hx + 9, hy - 18, "^");
+    put(hx - 12, hy - 12, "/");
+    put(hx + 12, hy - 12, "\\");
+    put(hx - 6, hy - 10, "|");
+    put(hx + 6, hy - 10, "|");
 
-    // Front paws
-    drawChar(hx - 13, hy + 13, "(");
-    drawChar(hx - 7, hy + 14, "_");
-    drawChar(hx + 7, hy + 14, "_");
-    drawChar(hx + 13, hy + 13, ")");
+    // Sleeping face
+    put(hx - 5, hy - 2, "-");
+    put(hx + 5, hy - 2, "-");
+    put(hx, hy + 4, "v");
+    put(hx - 8, hy + 1, "·");
+    put(hx + 8, hy + 1, "·");
 
-    // Tail
-    let tx = -62;
-    let ty = 10;
-    for (let s = 0; s < 12; s++) {
-      const lift = (s > 7 ? Math.sin(t * 1.2) * 5 : 0);
-      drawChar(tx, ty - lift, s % 2 ? "~" : "-", 0.72);
-      tx -= 2.8;
-      ty += Math.sin(s * 0.38) * 1.4;
+    // Paws under head
+    put(hx - 16, hy + 16, "(");
+    put(hx - 8, hy + 18, "_");
+    put(hx + 2, hy + 18, "_");
+    put(hx + 10, hy + 16, ")");
+
+    // Tail — curved
+    let tx = -78;
+    let ty = 12;
+    for (let s = 0; s < 14; s++) {
+      const lift = s > 8 ? Math.sin(t * 1.1) * 6 : 0;
+      put(tx, ty - lift, s % 2 ? "~" : "-", 0.75);
+      tx -= 3.2;
+      ty += Math.sin(s * 0.35) * 1.6;
     }
 
-    // Floating Z's
-    if (Math.random() < 0.012) {
-      zs.current.push({ x: cx + 48 * scale, y: cy - 28 * scale, age: 0, size: 16 + Math.random() * 8 });
+    // Z's
+    if (Math.random() < 0.01) {
+      zs.current.push({ x: cx + 55 * scale, y: cy - 35 * scale, age: 0, size: 18 + Math.random() * 10 });
     }
     zs.current = zs.current.filter((z) => z.age < 4);
     zs.current.forEach((z) => {
       z.age += 0.016;
-      z.y -= 0.7;
-      z.x += Math.sin(z.age * 2) * 0.5;
+      z.y -= 0.8;
+      z.x += Math.sin(z.age * 2) * 0.6;
       const alpha = Math.max(0, 1 - z.age / 4);
       ctx.font = `${z.size}px monospace`;
-      ctx.fillStyle = `rgba(200, 190, 230, ${alpha * 0.7})`;
+      ctx.fillStyle = `rgba(205, 195, 235, ${alpha * 0.75})`;
       ctx.fillText("z", z.x, z.y);
     });
   };
