@@ -5,7 +5,7 @@ import ThreeFishSchool from "@/components/ThreeFishSchool";
 import AsciiBlackHole from "@/components/AsciiBlackHole";
 import OceanStorm from "@/components/OceanStorm";
 import Nebula from "@/components/Nebula";
-import FractalNebula from "@/components/FractalNebula";
+import Noise from "@/components/Noise";
 import AsciiFrogs from "@/components/AsciiFrogs";
 
 import { useEffect, useRef } from "react";
@@ -256,11 +256,11 @@ export default function Home() {
   const scenes = [
     { id: "jellyfish", title: "", component: <AsciiJellyfish />, bg: "bg-black" },
     { id: "nebula", title: "", component: <Nebula />, bg: "bg-black" },
-    { id: "fractal", title: "", component: <FractalNebula />, bg: "bg-black" },
     { id: "fish", title: "", component: <ThreeFishSchool />, bg: "bg-black" },
     { id: "blackhole", title: "", component: <AsciiBlackHole />, bg: "bg-black" },
     { id: "ocean", title: "", component: <OceanStorm />, bg: "bg-black" },
     { id: "frogs", title: "", component: <AsciiFrogs />, bg: "bg-green-950" },
+    { id: "noise", title: "", component: <Noise />, bg: "bg-black" },
     { id: "snow", title: "", component: <Snow />, bg: "bg-slate-950" },
     { id: "physics", title: "", component: <Physics />, bg: "bg-zinc-950" },
     { id: "grid", title: "", component: <Grid />, bg: "bg-black" },
