@@ -105,82 +105,86 @@ function Snow() {
       ctx.fillText(p.char, p.x, p.y);
     });
 
-    // Clearer sleeping cat silhouette
+    // Soft 2.5D sleeping cat
     const cx = w * 0.5;
-    const cy = h * 0.55;
-    const breath = Math.sin(t * 0.7) * 0.5 + 0.5;
-    const scale = Math.min(w, h) * 0.0055;
+    const cy = h * 0.58;
+    const breath = Math.sin(t * 0.65) * 0.5 + 0.5;
+    const s = Math.min(w, h) * 0.11; // ~1/8 scene
 
-    ctx.font = `${Math.round(20 * (scale / 1.2))}px monospace`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    const put = (x: number, y: number, ch: string, a = 0.9) => {
-      ctx.fillStyle = `rgba(232, 218, 248, ${a})`;
-      ctx.fillText(ch, cx + x * scale, cy + y * scale);
+    const softEllipse = (x: number, y: number, rx: number, ry: number, color: string) => {
+      const grad = ctx.createRadialGradient(x - rx * 0.25, y - ry * 0.3, 0, x, y, Math.max(rx, ry));
+      grad.addColorStop(0, color);
+      grad.addColorStop(0.6, color.replace("0.9", "0.55").replace("0.85", "0.4"));
+      grad.addColorStop(1, "rgba(20, 15, 35, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
     };
 
-    // Body outline — longer oval with haunch
-    for (let i = 0; i < 40; i++) {
-      const x = -70 + i * 3.2;
-      const top = -6 - Math.sin(i * 0.16) * 8 - breath * 5;
-      const bot = 14 + Math.sin(i * 0.12) * 4;
-      put(x, top, "-", 0.8);
-      if (i % 3 === 0) put(x, bot, "·", 0.55);
-    }
+    // Body (breathing)
+    const bodyY = cy + breath * 6;
+    softEllipse(cx - s * 0.1, bodyY, s * 1.35, s * 0.55 + breath * 8, "rgba(180, 150, 210, 0.9)");
+    // Haunch
+    softEllipse(cx - s * 0.7, bodyY + s * 0.15, s * 0.55, s * 0.4, "rgba(165, 135, 200, 0.85)");
 
-    // Head — clearer circle + ears
-    const hx = 42;
-    const hy = -14;
-    for (let a = 0; a < 28; a++) {
-      const ang = (a / 28) * Math.PI * 2;
-      const x = hx + Math.cos(ang) * 16;
-      const y = hy + Math.sin(ang) * 13;
-      put(x, y, a % 4 === 0 ? "o" : "·", 0.85);
-    }
+    // Head
+    const hx = cx + s * 0.85;
+    const hy = cy - s * 0.25;
+    softEllipse(hx, hy, s * 0.42, s * 0.38, "rgba(190, 165, 220, 0.92)");
+
     // Ears
-    put(hx - 9, hy - 18, "^");
-    put(hx + 9, hy - 18, "^");
-    put(hx - 12, hy - 12, "/");
-    put(hx + 12, hy - 12, "\\");
-    put(hx - 6, hy - 10, "|");
-    put(hx + 6, hy - 10, "|");
+    ctx.fillStyle = "rgba(175, 145, 205, 0.8)";
+    ctx.beginPath();
+    ctx.moveTo(hx - s * 0.22, hy - s * 0.25);
+    ctx.lineTo(hx - s * 0.12, hy - s * 0.55);
+    ctx.lineTo(hx - s * 0.02, hy - s * 0.22);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(hx + s * 0.02, hy - s * 0.22);
+    ctx.lineTo(hx + s * 0.12, hy - s * 0.55);
+    ctx.lineTo(hx + s * 0.22, hy - s * 0.25);
+    ctx.fill();
 
-    // Sleeping face
-    put(hx - 5, hy - 2, "-");
-    put(hx + 5, hy - 2, "-");
-    put(hx, hy + 4, "v");
-    put(hx - 8, hy + 1, "·");
-    put(hx + 8, hy + 1, "·");
+    // Sleeping eyes + nose
+    ctx.strokeStyle = "rgba(40, 25, 60, 0.7)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(hx - s * 0.12, hy - s * 0.02);
+    ctx.lineTo(hx - s * 0.02, hy - s * 0.02);
+    ctx.moveTo(hx + s * 0.02, hy - s * 0.02);
+    ctx.lineTo(hx + s * 0.12, hy - s * 0.02);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(50, 30, 70, 0.6)";
+    ctx.beginPath();
+    ctx.arc(hx, hy + s * 0.08, s * 0.035, 0, Math.PI * 2);
+    ctx.fill();
 
-    // Paws under head
-    put(hx - 16, hy + 16, "(");
-    put(hx - 8, hy + 18, "_");
-    put(hx + 2, hy + 18, "_");
-    put(hx + 10, hy + 16, ")");
-
-    // Tail — curved
-    let tx = -78;
-    let ty = 12;
-    for (let s = 0; s < 14; s++) {
-      const lift = s > 8 ? Math.sin(t * 1.1) * 6 : 0;
-      put(tx, ty - lift, s % 2 ? "~" : "-", 0.75);
-      tx -= 3.2;
-      ty += Math.sin(s * 0.35) * 1.6;
+    // Tail
+    ctx.strokeStyle = "rgba(170, 140, 200, 0.7)";
+    ctx.lineWidth = s * 0.12;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 1.3, bodyY + s * 0.1);
+    for (let i = 0; i < 12; i++) {
+      const px = cx - s * 1.3 - i * s * 0.11;
+      const py = bodyY + s * 0.1 + Math.sin(i * 0.5 + t * 0.8) * s * 0.08;
+      ctx.lineTo(px, py);
     }
+    ctx.stroke();
 
-    // Z's
-    if (Math.random() < 0.01) {
-      zs.current.push({ x: cx + 55 * scale, y: cy - 35 * scale, age: 0, size: 18 + Math.random() * 10 });
+    // Floating Z
+    if (Math.random() < 0.008) {
+      zs.current.push({ x: hx + s * 0.3, y: hy - s * 0.4, age: 0, size: s * 0.35 });
     }
     zs.current = zs.current.filter((z) => z.age < 4);
     zs.current.forEach((z) => {
       z.age += 0.016;
-      z.y -= 0.8;
-      z.x += Math.sin(z.age * 2) * 0.6;
+      z.y -= 0.9;
+      z.x += Math.sin(z.age * 2) * 0.5;
       const alpha = Math.max(0, 1 - z.age / 4);
-      ctx.font = `${z.size}px monospace`;
-      ctx.fillStyle = `rgba(205, 195, 235, ${alpha * 0.75})`;
+      ctx.font = `${z.size}px sans-serif`;
+      ctx.fillStyle = `rgba(200, 180, 230, ${alpha * 0.6})`;
       ctx.fillText("z", z.x, z.y);
     });
   };
