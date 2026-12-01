@@ -84,7 +84,7 @@ function Snow() {
           char: chars[i % chars.length],
         });
       }
-      cat.current.x = w * 0.2;
+      cat.current.x = w * 0.18;
     }
 
     const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -106,87 +106,107 @@ function Snow() {
       ctx.fillText(p.char, p.x, p.y);
     });
 
-    // Procedural volumetric cat
+    // Denser cat-like form
     const c = cat.current;
-    c.x += c.dir * 1.2;
-    if (c.x > w - 100) c.dir = -1;
-    if (c.x < 60) c.dir = 1;
-    c.phase += 0.09;
+    c.x += c.dir * 1.15;
+    if (c.x > w - 130) c.dir = -1;
+    if (c.x < 50) c.dir = 1;
+    c.phase += 0.085;
 
-    const baseY = h * 0.7;
     const walk = c.phase;
-    const bob = Math.sin(walk * 2) * 3;
+    const bob = Math.sin(walk * 2.2) * 2.5;
     const cx = c.x;
-    const cy = baseY + bob;
+    const cy = h * 0.68 + bob;
     const flip = c.dir;
 
-    ctx.font = "14px monospace";
+    ctx.font = "13px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    const fur = ["·", "•", "◦", "+", "*", "o"];
 
-    const bodyChars = ["·", "•", "◦", "+", "*"];
-    // Body (oval volume)
-    for (let i = 0; i < 48; i++) {
-      const a = (i / 48) * Math.PI * 2;
-      const rx = 28 + Math.sin(walk * 1.5) * 2;
-      const ry = 14;
-      const x = cx + Math.cos(a) * rx * flip;
-      const y = cy + Math.sin(a) * ry;
-      const dens = 0.4 + Math.sin(a * 3 + walk) * 0.3;
-      ctx.fillStyle = `rgba(230, 215, 255, ${0.55 + dens * 0.4})`;
-      const ch = bodyChars[(i + (walk * 2) | 0) % bodyChars.length];
-      ctx.fillText(ch, x, y);
+    // Body — longer cat torso with chest and haunches
+    for (let i = 0; i < 90; i++) {
+      const tnorm = i / 90;
+      const along = (tnorm - 0.5) * 52;
+      const thick = 11 + Math.sin(tnorm * Math.PI) * 6 + Math.sin(walk * 1.4) * 1.2;
+      const x = cx + along * flip;
+      const yOff = Math.sin(tnorm * Math.PI * 1.4) * 4;
+      for (let k = -2; k <= 2; k++) {
+        const y = cy + yOff + k * (thick / 3);
+        const dens = 0.65 - Math.abs(k) * 0.12;
+        ctx.fillStyle = `rgba(228, 210, 250, ${dens})`;
+        ctx.fillText(fur[(i + k + (walk * 3) | 0) % fur.length], x, y);
+      }
     }
 
     // Head
-    const hx = cx + 22 * flip;
-    const hy = cy - 10;
-    for (let i = 0; i < 22; i++) {
-      const a = (i / 22) * Math.PI * 2;
-      const x = hx + Math.cos(a) * 12 * flip;
-      const y = hy + Math.sin(a) * 10;
-      ctx.fillStyle = "rgba(235, 220, 255, 0.8)";
-      ctx.fillText("•", x, y);
+    const hx = cx + 30 * flip;
+    const hy = cy - 12;
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      const rx = 11;
+      const ry = 9;
+      const x = hx + Math.cos(a) * rx * flip;
+      const y = hy + Math.sin(a) * ry;
+      ctx.fillStyle = "rgba(235, 220, 255, 0.82)";
+      ctx.fillText(i % 3 === 0 ? "•" : "·", x, y);
     }
     // Ears
     ctx.fillStyle = "rgba(240, 225, 255, 0.9)";
-    ctx.fillText("^", hx - 7 * flip, hy - 12);
-    ctx.fillText("^", hx + 7 * flip, hy - 12);
-    // Eyes
-    ctx.fillText("o", hx - 4 * flip, hy - 2);
-    ctx.fillText("o", hx + 4 * flip, hy - 2);
+    const ear = (ex: number, ey: number) => {
+      ctx.fillText("^", hx + ex * flip, hy + ey);
+      ctx.fillText("/", hx + (ex - 3) * flip, hy + ey + 4);
+      ctx.fillText("\\", hx + (ex + 3) * flip, hy + ey + 4);
+    };
+    ear(-7, -14);
+    ear(7, -14);
+    // Face
+    ctx.fillStyle = "rgba(255, 240, 250, 0.95)";
+    ctx.fillText("o", hx - 4 * flip, hy - 1);
+    ctx.fillText("o", hx + 4 * flip, hy - 1);
     ctx.fillText("w", hx, hy + 4);
+    ctx.fillText("-", hx - 8 * flip, hy + 1);
+    ctx.fillText("-", hx + 8 * flip, hy + 1);
 
-    // Legs (walking cycle)
-    const legPhase = walk * 2;
+    // Legs with simple two-segment gait
+    const legPhase = walk * 2.4;
     const legs = [
-      { ox: -14, phase: 0 },
-      { ox: -4, phase: Math.PI },
-      { ox: 6, phase: Math.PI * 0.5 },
-      { ox: 16, phase: Math.PI * 1.5 },
+      { ox: -18, phase: 0, front: false },
+      { ox: -6, phase: Math.PI, front: false },
+      { ox: 8, phase: Math.PI * 0.6, front: true },
+      { ox: 20, phase: Math.PI * 1.6, front: true },
     ];
     legs.forEach((leg) => {
-      const swing = Math.sin(legPhase + leg.phase) * 8;
-      const lx = cx + leg.ox * flip + swing * flip;
-      const ly = cy + 16;
-      for (let s = 0; s < 6; s++) {
-        const y = ly + s * 5;
-        const alpha = 0.7 - s * 0.08;
-        ctx.fillStyle = `rgba(220, 205, 245, ${alpha})`;
-        ctx.fillText(s % 2 ? "|" : "/", lx, y);
+      const swing = Math.sin(legPhase + leg.phase) * 7;
+      const baseX = cx + leg.ox * flip;
+      const upperX = baseX + swing * 0.4 * flip;
+      const lowerX = baseX + swing * flip;
+      const hipY = cy + 10;
+      // upper
+      for (let s = 0; s < 4; s++) {
+        const y = hipY + s * 4.2;
+        ctx.fillStyle = `rgba(220, 200, 240, ${0.75 - s * 0.08})`;
+        ctx.fillText("|", upperX + (s * 0.3 * flip), y);
+      }
+      // lower
+      for (let s = 0; s < 5; s++) {
+        const y = hipY + 16 + s * 4.5;
+        ctx.fillStyle = `rgba(215, 195, 235, ${0.7 - s * 0.07})`;
+        ctx.fillText(s % 2 ? "/" : "|", lowerX, y);
       }
     });
 
-    // Tail
-    let tx = cx - 26 * flip;
-    let ty = cy - 4;
-    for (let s = 0; s < 10; s++) {
-      const wave = Math.sin(walk * 1.8 + s * 0.5) * 6;
-      tx += -3.2 * flip;
-      ty += wave * 0.3 - 1.2;
-      const alpha = 0.75 - s * 0.05;
-      ctx.fillStyle = `rgba(225, 210, 250, ${alpha})`;
+    // Tail — thicker and more curved
+    let tx = cx - 28 * flip;
+    let ty = cy - 2;
+    for (let s = 0; s < 14; s++) {
+      const wave = Math.sin(walk * 1.6 + s * 0.45) * 7;
+      tx += -2.8 * flip;
+      ty += wave * 0.25 - 0.6;
+      const alpha = 0.8 - s * 0.04;
+      ctx.fillStyle = `rgba(222, 205, 245, ${alpha})`;
       ctx.fillText(s % 2 ? "~" : "∼", tx, ty);
+      if (s < 8) ctx.fillText("·", tx + 3 * flip, ty + 2);
     }
   };
   const ref = useCanvas(draw);
