@@ -74,18 +74,17 @@ function Snow() {
     if (layers.current.length === 0) {
       const charsNear = ["•", "·", "*", "o", "+", "◦"];
       const charsFar = ["·", ".", "•", "+"];
-      // three depth layers
-      [0.4, 0.7, 1.0].forEach((depth, li) => {
-        const count = Math.floor(120 + depth * 180);
+      [0.35, 0.65, 1.0].forEach((depth) => {
+        const count = Math.floor(140 + depth * 220);
         const flakes = [];
         for (let i = 0; i < count; i++) {
           flakes.push({
             x: Math.random() * w,
             y: Math.random() * h,
-            speed: (0.3 + depth * 0.9) * (0.7 + Math.random() * 0.6),
-            sway: 0.3 + Math.random() * 0.5,
+            speed: (0.25 + depth * 0.85) * (0.65 + Math.random() * 0.7),
+            sway: 0.25 + Math.random() * 0.55,
             phase: Math.random() * Math.PI * 2,
-            size: 8 + depth * 10 + Math.random() * 6,
+            size: 7 + depth * 11 + Math.random() * 5,
             char: (depth > 0.6 ? charsNear : charsFar)[i % (depth > 0.6 ? charsNear.length : charsFar.length)],
           });
         }
@@ -93,52 +92,108 @@ function Snow() {
       });
     }
 
-    // dark night gradient
+    // Night sky
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "#03060c");
-    bg.addColorStop(0.6, "#071018");
-    bg.addColorStop(1, "#0a1520");
+    bg.addColorStop(0, "#02050a");
+    bg.addColorStop(0.55, "#061018");
+    bg.addColorStop(1, "#081420");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // distant soft lights (street lamps / windows)
+    // River (left)
+    ctx.fillStyle = "#040c14";
+    ctx.fillRect(0, h * 0.62, w * 0.38, h * 0.38);
+
+    // Embankment snow
+    ctx.fillStyle = "#0e1a28";
+    ctx.fillRect(w * 0.36, h * 0.72, w * 0.64, h * 0.28);
+
+    // Buildings (right side, simple facade blocks)
+    const buildings = [
+      { x: 0.42, w: 0.12, h: 0.48, windows: true },
+      { x: 0.56, w: 0.14, h: 0.55, windows: true },
+      { x: 0.72, w: 0.11, h: 0.42, windows: true },
+      { x: 0.85, w: 0.13, h: 0.5, windows: true },
+    ];
+    buildings.forEach((b) => {
+      const bx = w * b.x;
+      const bw = w * b.w;
+      const bh = h * b.h;
+      const by = h * 0.74 - bh;
+      ctx.fillStyle = "#0a1520";
+      ctx.fillRect(bx, by, bw, bh);
+
+      // Windows
+      if (b.windows) {
+        const rows = Math.floor(bh / 28);
+        const cols = Math.floor(bw / 22);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (Math.random() > 0.35) {
+              const lit = Math.sin(t * 0.3 + r * 2 + c) > 0.2;
+              ctx.fillStyle = lit ? "rgba(255, 190, 90, 0.55)" : "rgba(40, 60, 90, 0.3)";
+              ctx.fillRect(bx + 8 + c * 22, by + 12 + r * 28, 10, 14);
+            }
+          }
+        }
+      }
+    });
+
+    // Distant bridge silhouette
+    ctx.fillStyle = "#0c1824";
+    ctx.fillRect(w * 0.28, h * 0.58, w * 0.22, h * 0.08);
+    ctx.fillRect(w * 0.32, h * 0.52, 8, h * 0.1);
+    ctx.fillRect(w * 0.46, h * 0.52, 8, h * 0.1);
+
+    // Street lamps along embankment
     const lamps = [
-      { x: w * 0.18, y: h * 0.72, r: 40 },
-      { x: w * 0.45, y: h * 0.68, r: 55 },
-      { x: w * 0.72, y: h * 0.74, r: 35 },
-      { x: w * 0.88, y: h * 0.65, r: 28 },
+      { x: 0.48, y: 0.7 },
+      { x: 0.62, y: 0.68 },
+      { x: 0.76, y: 0.71 },
+      { x: 0.9, y: 0.67 },
     ];
     lamps.forEach((lamp) => {
-      const lg = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, lamp.r);
-      lg.addColorStop(0, "rgba(180, 210, 255, 0.12)");
-      lg.addColorStop(0.4, "rgba(120, 160, 220, 0.06)");
+      const lx = w * lamp.x;
+      const ly = h * lamp.y;
+      const pulse = 0.7 + Math.sin(t * 1.4 + lamp.x * 10) * 0.3;
+      const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 70);
+      lg.addColorStop(0, `rgba(255, 180, 80, ${0.18 * pulse})`);
+      lg.addColorStop(0.5, `rgba(200, 140, 60, ${0.07 * pulse})`);
       lg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = lg;
       ctx.beginPath();
-      ctx.arc(lamp.x, lamp.y, lamp.r, 0, Math.PI * 2);
+      ctx.arc(lx, ly, 70, 0, Math.PI * 2);
       ctx.fill();
+
+      // Lamp post
+      ctx.fillStyle = "#1a2838";
+      ctx.fillRect(lx - 2, ly, 4, h * 0.74 - ly);
     });
 
-    // ground
-    ctx.fillStyle = "#0c1824";
-    ctx.fillRect(0, h * 0.78, w, h * 0.22);
+    // Reflections on river
+    lamps.forEach((lamp) => {
+      const lx = w * lamp.x * 0.7;
+      const ly = h * 0.78;
+      ctx.fillStyle = `rgba(255, 170, 70, ${0.08 + Math.sin(t * 2 + lamp.x) * 0.04})`;
+      ctx.fillRect(lx - 3, ly, 6, h * 0.18);
+    });
 
-    // snow layers (far to near)
+    // Snow layers
     layers.current.forEach((layer) => {
-      const alphaBase = 0.25 + layer.depth * 0.45;
+      const alphaBase = 0.22 + layer.depth * 0.5;
       layer.flakes.forEach((f) => {
         f.y += f.speed;
-        f.x += Math.sin(t * 0.6 + f.phase) * f.sway;
-        if (f.y > h + 20) {
-          f.y = -20;
+        f.x += Math.sin(t * 0.55 + f.phase) * f.sway;
+        if (f.y > h + 25) {
+          f.y = -25;
           f.x = Math.random() * w;
         }
-        if (f.x < -20) f.x = w + 20;
-        if (f.x > w + 20) f.x = -20;
+        if (f.x < -30) f.x = w + 30;
+        if (f.x > w + 30) f.x = -30;
 
-        const twinkle = 0.7 + Math.sin(t * 2.2 + f.phase) * 0.3;
+        const twinkle = 0.65 + Math.sin(t * 2.1 + f.phase) * 0.35;
         ctx.font = `${f.size}px monospace`;
-        ctx.fillStyle = `rgba(210, 225, 245, ${alphaBase * twinkle})`;
+        ctx.fillStyle = `rgba(215, 230, 250, ${alphaBase * twinkle})`;
         ctx.fillText(f.char, f.x, f.y);
       });
     });
