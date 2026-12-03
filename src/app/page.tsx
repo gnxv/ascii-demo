@@ -68,124 +68,79 @@ function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number, t
 }
 
 function Snow() {
-  const flakes = useRef<{ x: number; y: number; s: number; v: number; phase: number; char: string }[]>([]);
-  const zs = useRef<{ x: number; y: number; age: number; size: number }[]>([]);
+  const layers = useRef<{ flakes: { x: number; y: number; speed: number; sway: number; phase: number; size: number; char: string }[]; depth: number }[]>([]);
 
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => {
-    if (flakes.current.length === 0) {
-      const chars = ["*", "·", "•", "❄", "+", "·", "◦"];
-      for (let i = 0; i < 160; i++) {
-        flakes.current.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          s: 9 + Math.random() * 13,
-          v: 0.22 + Math.random() * 1.0,
-          phase: Math.random() * Math.PI * 2,
-          char: chars[i % chars.length],
-        });
-      }
+    if (layers.current.length === 0) {
+      const charsNear = ["•", "·", "*", "o", "+", "◦"];
+      const charsFar = ["·", ".", "•", "+"];
+      // three depth layers
+      [0.4, 0.7, 1.0].forEach((depth, li) => {
+        const count = Math.floor(120 + depth * 180);
+        const flakes = [];
+        for (let i = 0; i < count; i++) {
+          flakes.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            speed: (0.3 + depth * 0.9) * (0.7 + Math.random() * 0.6),
+            sway: 0.3 + Math.random() * 0.5,
+            phase: Math.random() * Math.PI * 2,
+            size: 8 + depth * 10 + Math.random() * 6,
+            char: (depth > 0.6 ? charsNear : charsFar)[i % (depth > 0.6 ? charsNear.length : charsFar.length)],
+          });
+        }
+        layers.current.push({ flakes, depth });
+      });
     }
 
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#050814");
-    g.addColorStop(1, "#0c1428");
-    ctx.fillStyle = g;
+    // dark night gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, "#03060c");
+    bg.addColorStop(0.6, "#071018");
+    bg.addColorStop(1, "#0a1520");
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    flakes.current.forEach((p) => {
-      p.y += p.v;
-      p.x += Math.sin(t * 0.7 + p.phase) * 0.4;
-      if (p.y > h + 10) {
-        p.y = -10;
-        p.x = Math.random() * w;
-      }
-      const alpha = 0.32 + Math.sin(t * 1.4 + p.phase) * 0.22;
-      ctx.font = `${p.s}px monospace`;
-      ctx.fillStyle = `rgba(225, 235, 255, ${alpha})`;
-      ctx.fillText(p.char, p.x, p.y);
+    // distant soft lights (street lamps / windows)
+    const lamps = [
+      { x: w * 0.18, y: h * 0.72, r: 40 },
+      { x: w * 0.45, y: h * 0.68, r: 55 },
+      { x: w * 0.72, y: h * 0.74, r: 35 },
+      { x: w * 0.88, y: h * 0.65, r: 28 },
+    ];
+    lamps.forEach((lamp) => {
+      const lg = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, lamp.r);
+      lg.addColorStop(0, "rgba(180, 210, 255, 0.12)");
+      lg.addColorStop(0.4, "rgba(120, 160, 220, 0.06)");
+      lg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(lamp.x, lamp.y, lamp.r, 0, Math.PI * 2);
+      ctx.fill();
     });
 
-    // Soft 2.5D sleeping cat
-    const cx = w * 0.5;
-    const cy = h * 0.58;
-    const breath = Math.sin(t * 0.65) * 0.5 + 0.5;
-    const s = Math.min(w, h) * 0.11; // ~1/8 scene
+    // ground
+    ctx.fillStyle = "#0c1824";
+    ctx.fillRect(0, h * 0.78, w, h * 0.22);
 
-    const softEllipse = (x: number, y: number, rx: number, ry: number, color: string) => {
-      const grad = ctx.createRadialGradient(x - rx * 0.25, y - ry * 0.3, 0, x, y, Math.max(rx, ry));
-      grad.addColorStop(0, color);
-      grad.addColorStop(0.6, color.replace("0.9", "0.55").replace("0.85", "0.4"));
-      grad.addColorStop(1, "rgba(20, 15, 35, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-    };
+    // snow layers (far to near)
+    layers.current.forEach((layer) => {
+      const alphaBase = 0.25 + layer.depth * 0.45;
+      layer.flakes.forEach((f) => {
+        f.y += f.speed;
+        f.x += Math.sin(t * 0.6 + f.phase) * f.sway;
+        if (f.y > h + 20) {
+          f.y = -20;
+          f.x = Math.random() * w;
+        }
+        if (f.x < -20) f.x = w + 20;
+        if (f.x > w + 20) f.x = -20;
 
-    // Body (breathing)
-    const bodyY = cy + breath * 6;
-    softEllipse(cx - s * 0.1, bodyY, s * 1.35, s * 0.55 + breath * 8, "rgba(180, 150, 210, 0.9)");
-    // Haunch
-    softEllipse(cx - s * 0.7, bodyY + s * 0.15, s * 0.55, s * 0.4, "rgba(165, 135, 200, 0.85)");
-
-    // Head
-    const hx = cx + s * 0.85;
-    const hy = cy - s * 0.25;
-    softEllipse(hx, hy, s * 0.42, s * 0.38, "rgba(190, 165, 220, 0.92)");
-
-    // Ears
-    ctx.fillStyle = "rgba(175, 145, 205, 0.8)";
-    ctx.beginPath();
-    ctx.moveTo(hx - s * 0.22, hy - s * 0.25);
-    ctx.lineTo(hx - s * 0.12, hy - s * 0.55);
-    ctx.lineTo(hx - s * 0.02, hy - s * 0.22);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(hx + s * 0.02, hy - s * 0.22);
-    ctx.lineTo(hx + s * 0.12, hy - s * 0.55);
-    ctx.lineTo(hx + s * 0.22, hy - s * 0.25);
-    ctx.fill();
-
-    // Sleeping eyes + nose
-    ctx.strokeStyle = "rgba(40, 25, 60, 0.7)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(hx - s * 0.12, hy - s * 0.02);
-    ctx.lineTo(hx - s * 0.02, hy - s * 0.02);
-    ctx.moveTo(hx + s * 0.02, hy - s * 0.02);
-    ctx.lineTo(hx + s * 0.12, hy - s * 0.02);
-    ctx.stroke();
-    ctx.fillStyle = "rgba(50, 30, 70, 0.6)";
-    ctx.beginPath();
-    ctx.arc(hx, hy + s * 0.08, s * 0.035, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tail
-    ctx.strokeStyle = "rgba(170, 140, 200, 0.7)";
-    ctx.lineWidth = s * 0.12;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(cx - s * 1.3, bodyY + s * 0.1);
-    for (let i = 0; i < 12; i++) {
-      const px = cx - s * 1.3 - i * s * 0.11;
-      const py = bodyY + s * 0.1 + Math.sin(i * 0.5 + t * 0.8) * s * 0.08;
-      ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-
-    // Floating Z
-    if (Math.random() < 0.008) {
-      zs.current.push({ x: hx + s * 0.3, y: hy - s * 0.4, age: 0, size: s * 0.35 });
-    }
-    zs.current = zs.current.filter((z) => z.age < 4);
-    zs.current.forEach((z) => {
-      z.age += 0.016;
-      z.y -= 0.9;
-      z.x += Math.sin(z.age * 2) * 0.5;
-      const alpha = Math.max(0, 1 - z.age / 4);
-      ctx.font = `${z.size}px sans-serif`;
-      ctx.fillStyle = `rgba(200, 180, 230, ${alpha * 0.6})`;
-      ctx.fillText("z", z.x, z.y);
+        const twinkle = 0.7 + Math.sin(t * 2.2 + f.phase) * 0.3;
+        ctx.font = `${f.size}px monospace`;
+        ctx.fillStyle = `rgba(210, 225, 245, ${alphaBase * twinkle})`;
+        ctx.fillText(f.char, f.x, f.y);
+      });
     });
   };
   const ref = useCanvas(draw);
