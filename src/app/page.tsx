@@ -68,134 +68,125 @@ function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number, t
 }
 
 function Snow() {
-  const layers = useRef<{ flakes: { x: number; y: number; speed: number; sway: number; phase: number; size: number; char: string }[]; depth: number }[]>([]);
+  const snow = useRef<{ x: number; y: number; speed: number; sway: number; phase: number; size: number; char: string; depth: number }[]>([]);
+  const people = useRef<{ x: number; dir: number; speed: number }[]>([]);
 
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => {
-    if (layers.current.length === 0) {
-      const charsNear = ["•", "·", "*", "o", "+", "◦"];
-      const charsFar = ["·", ".", "•", "+"];
-      [0.35, 0.65, 1.0].forEach((depth) => {
-        const count = Math.floor(140 + depth * 220);
-        const flakes = [];
-        for (let i = 0; i < count; i++) {
-          flakes.push({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            speed: (0.25 + depth * 0.85) * (0.65 + Math.random() * 0.7),
-            sway: 0.25 + Math.random() * 0.55,
-            phase: Math.random() * Math.PI * 2,
-            size: 7 + depth * 11 + Math.random() * 5,
-            char: (depth > 0.6 ? charsNear : charsFar)[i % (depth > 0.6 ? charsNear.length : charsFar.length)],
-          });
-        }
-        layers.current.push({ flakes, depth });
-      });
+    if (snow.current.length === 0) {
+      // Sega-style snow characters (chunkier)
+      const chars = ["█", "▓", "▒", "░", "•", "·", "*"];
+      for (let i = 0; i < 380; i++) {
+        const depth = Math.random();
+        snow.current.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          speed: 0.4 + depth * 1.4,
+          sway: 0.2 + Math.random() * 0.4,
+          phase: Math.random() * Math.PI * 2,
+          size: 10 + depth * 14,
+          char: chars[Math.floor(Math.random() * (depth > 0.5 ? chars.length : 5))],
+          depth,
+        });
+      }
+    }
+    if (people.current.length === 0) {
+      for (let i = 0; i < 5; i++) {
+        people.current.push({
+          x: w * 0.25 + Math.random() * w * 0.5,
+          dir: Math.random() > 0.5 ? 1 : -1,
+          speed: 0.4 + Math.random() * 0.5,
+        });
+      }
     }
 
-    // Night sky
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "#02050a");
-    bg.addColorStop(0.55, "#061018");
-    bg.addColorStop(1, "#081420");
-    ctx.fillStyle = bg;
+    // Sky
+    ctx.fillStyle = "#1a222c";
     ctx.fillRect(0, 0, w, h);
 
-    // River (left)
-    ctx.fillStyle = "#040c14";
-    ctx.fillRect(0, h * 0.62, w * 0.38, h * 0.38);
-
-    // Embankment snow
-    ctx.fillStyle = "#0e1a28";
-    ctx.fillRect(w * 0.36, h * 0.72, w * 0.64, h * 0.28);
-
-    // Buildings (right side, simple facade blocks)
+    // Buildings behind bridge (yellowish facades)
     const buildings = [
-      { x: 0.42, w: 0.12, h: 0.48, windows: true },
-      { x: 0.56, w: 0.14, h: 0.55, windows: true },
-      { x: 0.72, w: 0.11, h: 0.42, windows: true },
-      { x: 0.85, w: 0.13, h: 0.5, windows: true },
+      { x: 0.08, w: 0.18, h: 0.42, color: "#c4b48a" },
+      { x: 0.28, w: 0.22, h: 0.48, color: "#d4c4a0" },
+      { x: 0.52, w: 0.16, h: 0.4, color: "#c8b890" },
+      { x: 0.7, w: 0.2, h: 0.45, color: "#d0bc98" },
+      { x: 0.88, w: 0.1, h: 0.38, color: "#c0b088" },
     ];
     buildings.forEach((b) => {
       const bx = w * b.x;
       const bw = w * b.w;
       const bh = h * b.h;
-      const by = h * 0.74 - bh;
-      ctx.fillStyle = "#0a1520";
+      const by = h * 0.52 - bh;
+      ctx.fillStyle = b.color;
       ctx.fillRect(bx, by, bw, bh);
 
       // Windows
-      if (b.windows) {
-        const rows = Math.floor(bh / 28);
-        const cols = Math.floor(bw / 22);
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            if (Math.random() > 0.35) {
-              const lit = Math.sin(t * 0.3 + r * 2 + c) > 0.2;
-              ctx.fillStyle = lit ? "rgba(255, 190, 90, 0.55)" : "rgba(40, 60, 90, 0.3)";
-              ctx.fillRect(bx + 8 + c * 22, by + 12 + r * 28, 10, 14);
-            }
-          }
+      const rows = Math.floor(bh / 32);
+      const cols = Math.floor(bw / 26);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = Math.random() > 0.4 ? "#8a9aaa" : "#5a6a7a";
+          ctx.fillRect(bx + 10 + c * 26, by + 14 + r * 32, 12, 16);
         }
       }
+      // Roof
+      ctx.fillStyle = "#8a7a60";
+      ctx.fillRect(bx - 4, by - 6, bw + 8, 8);
     });
 
-    // Distant bridge silhouette
-    ctx.fillStyle = "#0c1824";
-    ctx.fillRect(w * 0.28, h * 0.58, w * 0.22, h * 0.08);
-    ctx.fillRect(w * 0.32, h * 0.52, 8, h * 0.1);
-    ctx.fillRect(w * 0.46, h * 0.52, 8, h * 0.1);
+    // Canal
+    ctx.fillStyle = "#2a3848";
+    ctx.fillRect(0, h * 0.68, w, h * 0.32);
 
-    // Street lamps along embankment
-    const lamps = [
-      { x: 0.48, y: 0.7 },
-      { x: 0.62, y: 0.68 },
-      { x: 0.76, y: 0.71 },
-      { x: 0.9, y: 0.67 },
-    ];
-    lamps.forEach((lamp) => {
-      const lx = w * lamp.x;
-      const ly = h * lamp.y;
-      const pulse = 0.7 + Math.sin(t * 1.4 + lamp.x * 10) * 0.3;
-      const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 70);
-      lg.addColorStop(0, `rgba(255, 180, 80, ${0.18 * pulse})`);
-      lg.addColorStop(0.5, `rgba(200, 140, 60, ${0.07 * pulse})`);
-      lg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = lg;
+    // Bridge
+    const bridgeY = h * 0.58;
+    ctx.fillStyle = "#1a2228";
+    ctx.fillRect(w * 0.12, bridgeY, w * 0.76, h * 0.045);
+    // Railings
+    ctx.fillStyle = "#3a4450";
+    ctx.fillRect(w * 0.12, bridgeY - 8, w * 0.76, 4);
+    ctx.fillRect(w * 0.12, bridgeY + h * 0.045, w * 0.76, 4);
+
+    // Lamp posts at bridge ends
+    const lampX = [w * 0.14, w * 0.86];
+    lampX.forEach((lx) => {
+      ctx.fillStyle = "#2a3238";
+      ctx.fillRect(lx - 3, bridgeY - 50, 6, 50);
+      // Glow
+      const pulse = 0.6 + Math.sin(t * 1.2) * 0.3;
+      const g = ctx.createRadialGradient(lx, bridgeY - 55, 0, lx, bridgeY - 55, 40);
+      g.addColorStop(0, `rgba(255, 200, 100, ${0.25 * pulse})`);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(lx, ly, 70, 0, Math.PI * 2);
+      ctx.arc(lx, bridgeY - 55, 40, 0, Math.PI * 2);
       ctx.fill();
-
-      // Lamp post
-      ctx.fillStyle = "#1a2838";
-      ctx.fillRect(lx - 2, ly, 4, h * 0.74 - ly);
     });
 
-    // Reflections on river
-    lamps.forEach((lamp) => {
-      const lx = w * lamp.x * 0.7;
-      const ly = h * 0.78;
-      ctx.fillStyle = `rgba(255, 170, 70, ${0.08 + Math.sin(t * 2 + lamp.x) * 0.04})`;
-      ctx.fillRect(lx - 3, ly, 6, h * 0.18);
+    // People walking on bridge
+    people.current.forEach((p) => {
+      p.x += p.dir * p.speed;
+      if (p.x > w * 0.84) p.dir = -1;
+      if (p.x < w * 0.16) p.dir = 1;
+      ctx.fillStyle = "#1a1a22";
+      ctx.fillRect(p.x - 4, bridgeY - 18, 8, 18);
+      ctx.fillRect(p.x - 3, bridgeY - 26, 6, 8); // head
     });
 
-    // Snow layers
-    layers.current.forEach((layer) => {
-      const alphaBase = 0.22 + layer.depth * 0.5;
-      layer.flakes.forEach((f) => {
-        f.y += f.speed;
-        f.x += Math.sin(t * 0.55 + f.phase) * f.sway;
-        if (f.y > h + 25) {
-          f.y = -25;
-          f.x = Math.random() * w;
-        }
-        if (f.x < -30) f.x = w + 30;
-        if (f.x > w + 30) f.x = -30;
+    // Sega-style snow (chunkier, denser)
+    snow.current.forEach((f) => {
+      f.y += f.speed;
+      f.x += Math.sin(t * 0.5 + f.phase) * f.sway;
+      if (f.y > h + 20) {
+        f.y = -20;
+        f.x = Math.random() * w;
+      }
+      if (f.x < -20) f.x = w + 20;
+      if (f.x > w + 20) f.x = -20;
 
-        const twinkle = 0.65 + Math.sin(t * 2.1 + f.phase) * 0.35;
-        ctx.font = `${f.size}px monospace`;
-        ctx.fillStyle = `rgba(215, 230, 250, ${alphaBase * twinkle})`;
-        ctx.fillText(f.char, f.x, f.y);
-      });
+      const alpha = 0.35 + f.depth * 0.5;
+      ctx.font = `${f.size}px monospace`;
+      ctx.fillStyle = `rgba(230, 240, 255, ${alpha})`;
+      ctx.fillText(f.char, f.x, f.y);
     });
   };
   const ref = useCanvas(draw);
