@@ -11,7 +11,6 @@ const menuItems = [
   { label: "Ocean", href: "#ocean" },
   { label: "Frogs", href: "#frogs" },
   { label: "Noise", href: "#noise" },
-  { label: "Snow", href: "#snow" },
   { label: "Physics", href: "#physics" },
   { label: "Grid", href: "#grid" },
 ];
