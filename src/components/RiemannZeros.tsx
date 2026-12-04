@@ -124,8 +124,9 @@ export default function RiemannZeros() {
     const pointCloud = new THREE.Points(pointGeo, pointMat)
     scene.add(pointCloud)
 
-    // Near connections (stronger)
+    // Near connections (stronger) — store base positions for animation
     const nearCurves: THREE.Vector3[] = []
+    const nearBase: THREE.Vector3[] = []
     for (let i = 0; i < points.length - 1; i++) {
       const a = points[i]
       const b = points[Math.min(i + 1 + Math.floor(Math.random() * 2), points.length - 1)]
@@ -134,7 +135,9 @@ export default function RiemannZeros() {
       mid.y += (Math.random() - 0.5) * 0.6
       mid.z += (Math.random() - 0.5) * 1.0
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
-      nearCurves.push(...curve.getPoints(10))
+      const pts = curve.getPoints(10)
+      nearCurves.push(...pts)
+      nearBase.push(...pts.map(p => p.clone()))
     }
 
     // Far weak connections
@@ -281,7 +284,7 @@ export default function RiemannZeros() {
         pos[i * 3 + 1] = py
         pos[i * 3 + 2] = pz
       }
-      // Second spiral (static-ish)
+      // Second spiral
       for (let i = 0; i < points2.length; i++) {
         const p = points2[i]
         const idx = points.length + i
@@ -290,6 +293,18 @@ export default function RiemannZeros() {
         pos[idx * 3 + 2] = p.z
       }
       pointGeo.attributes.position.needsUpdate = true
+
+      // Smooth wave movement on main lines
+      const nearPos = nearGeo.attributes.position.array as Float32Array
+      for (let i = 0; i < nearBase.length; i++) {
+        const base = nearBase[i]
+        const wave = Math.sin(time * 1.2 + i * 0.08) * 0.12
+        const wave2 = Math.cos(time * 0.7 + i * 0.05) * 0.08
+        nearPos[i * 3] = base.x + wave
+        nearPos[i * 3 + 1] = base.y + wave2 * 0.6
+        nearPos[i * 3 + 2] = base.z + wave * 0.7
+      }
+      nearGeo.attributes.position.needsUpdate = true
 
       // Pulses
       const pPos = pulseGeo.attributes.position.array as Float32Array
