@@ -11,7 +11,7 @@ const menuItems = [
   { label: "Ocean", href: "#ocean" },
   { label: "Frogs", href: "#frogs" },
   { label: "Noise", href: "#noise" },
-  { label: "Riemann", href: "#riemann" },
+  { label: "Spiral", href: "#spiral" },
 ];
 
 export default function Header() {
