@@ -7,7 +7,7 @@ import OceanStorm from "@/components/OceanStorm";
 import Nebula from "@/components/Nebula";
 import Noise from "@/components/Noise";
 import AsciiFrogs from "@/components/AsciiFrogs";
-import RiemannZeros from "@/components/RiemannZeros";
+import Spiral from "@/components/RiemannZeros";
 
 import { useEffect } from "react";
 import Lenis from "lenis";
@@ -32,7 +32,7 @@ export default function Home() {
     { id: "ocean", title: "", component: <OceanStorm />, bg: "bg-black" },
     { id: "frogs", title: "", component: <AsciiFrogs />, bg: "bg-green-950" },
     { id: "noise", title: "", component: <Noise />, bg: "bg-black" },
-    { id: "riemann", title: "", component: <RiemannZeros />, bg: "bg-black" },
+    { id: "spiral", title: "", component: <Spiral />, bg: "bg-black" },
   ];
 
   return (
