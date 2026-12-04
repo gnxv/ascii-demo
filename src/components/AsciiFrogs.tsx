@@ -97,6 +97,32 @@ export default function AsciiFrogs() {
       ctx.lineTo(w, h * 0.82);
       ctx.stroke();
 
+      // Check overlaps and force jumps apart
+      for (let i = 0; i < frogs.length; i++) {
+        for (let j = i + 1; j < frogs.length; j++) {
+          const a = frogs[i];
+          const b = frogs[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 55 && !a.jumping && !b.jumping) {
+            // Push them apart
+            const force = (55 - dist) * 0.8;
+            const nx = dx / (dist || 1);
+            a.vx = nx * (80 + force);
+            b.vx = -nx * (80 + force);
+            a.jumping = true;
+            b.jumping = true;
+            a.jumpT = 0;
+            b.jumpT = 0;
+            a.startX = a.x;
+            a.startY = a.y;
+            b.startX = b.x;
+            b.startY = b.y;
+          }
+        }
+      }
+
       frogs.forEach((f) => {
         if (!f.jumping && Math.random() < 0.004) {
           f.jumping = true;
@@ -120,6 +146,9 @@ export default function AsciiFrogs() {
         } else {
           f.y += Math.sin(t * 1.0 + f.phase) * 0.25;
         }
+
+        // Keep on screen
+        f.x = Math.max(40, Math.min(w - 40, f.x));
 
         if (f.splash > 0) {
           f.splash -= 0.018;
