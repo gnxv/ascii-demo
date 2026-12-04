@@ -72,17 +72,14 @@ export default function RiemannZeros() {
       ))
     })
 
-    // Points
-    const allPoints = [...points, ...points2]
-    const pointGeo = new THREE.BufferGeometry().setFromPoints(allPoints)
-    const sizes = new Float32Array(allPoints.length)
-    const colors = new Float32Array(allPoints.length * 3)
-    allPoints.forEach((p, i) => {
+    // Main points
+    const pointGeo = new THREE.BufferGeometry().setFromPoints(points)
+    const sizes = new Float32Array(points.length)
+    const colors = new Float32Array(points.length * 3)
+    points.forEach((p, i) => {
       const depth = (p.z + 7) / 14
-      const isSecond = i >= points.length
-      sizes[i] = (isSecond ? 0.05 : 0.09) + depth * 0.2
-      const hue = isSecond ? 0.62 : 0.52 + depth * 0.18
-      const c = new THREE.Color().setHSL(hue, 0.65, isSecond ? 0.4 : 0.55 + depth * 0.2)
+      sizes[i] = 0.09 + depth * 0.2
+      const c = new THREE.Color().setHSL(0.52 + depth * 0.18, 0.65, 0.55 + depth * 0.2)
       colors[i * 3] = c.r
       colors[i * 3 + 1] = c.g
       colors[i * 3 + 2] = c.b
@@ -124,7 +121,25 @@ export default function RiemannZeros() {
     const pointCloud = new THREE.Points(pointGeo, pointMat)
     scene.add(pointCloud)
 
-    // Near connections (stronger) — store base positions for animation
+    // Second spiral as separate object (async rotation)
+    const pointGeo2 = new THREE.BufferGeometry().setFromPoints(points2)
+    const sizes2 = new Float32Array(points2.length)
+    const colors2 = new Float32Array(points2.length * 3)
+    points2.forEach((p, i) => {
+      const depth = (p.z + 7) / 14
+      sizes2[i] = 0.05 + depth * 0.14
+      const c = new THREE.Color().setHSL(0.62, 0.5, 0.38 + depth * 0.15)
+      colors2[i * 3] = c.r
+      colors2[i * 3 + 1] = c.g
+      colors2[i * 3 + 2] = c.b
+    })
+    pointGeo2.setAttribute('size', new THREE.BufferAttribute(sizes2, 1))
+    pointGeo2.setAttribute('color', new THREE.BufferAttribute(colors2, 3))
+    const pointMat2 = pointMat.clone()
+    const pointCloud2 = new THREE.Points(pointGeo2, pointMat2)
+    scene.add(pointCloud2)
+
+    // Near connections
     const nearCurves: THREE.Vector3[] = []
     const nearBase: THREE.Vector3[] = []
     for (let i = 0; i < points.length - 1; i++) {
@@ -176,7 +191,7 @@ export default function RiemannZeros() {
     const farLines = new THREE.Line(farGeo, farMat)
     scene.add(farLines)
 
-    // Bright pulses with tails
+    // Bright pulses
     const pulseCount = 55
     const pulseGeo = new THREE.BufferGeometry()
     const pulsePos = new Float32Array(pulseCount * 3)
@@ -198,7 +213,7 @@ export default function RiemannZeros() {
     const pulses = new THREE.Points(pulseGeo, pulseMat)
     scene.add(pulses)
 
-    // Small sparks along curves
+    // Small sparks
     const sparkCount = 80
     const sparkGeo = new THREE.BufferGeometry()
     const sparkPos = new Float32Array(sparkCount * 3)
@@ -260,7 +275,7 @@ export default function RiemannZeros() {
       if (!visible.current) return
       time += 0.0055
 
-      // Breathing + mouse repulsion
+      // Breathing + mouse repulsion (main spiral)
       const pos = pointGeo.attributes.position.array as Float32Array
       const mouseWorld = new THREE.Vector3(mouse.x * 6, mouse.y * 4, 0)
       for (let i = 0; i < points.length; i++) {
@@ -283,14 +298,6 @@ export default function RiemannZeros() {
         pos[i * 3] = px
         pos[i * 3 + 1] = py
         pos[i * 3 + 2] = pz
-      }
-      // Second spiral
-      for (let i = 0; i < points2.length; i++) {
-        const p = points2[i]
-        const idx = points.length + i
-        pos[idx * 3] = p.x + Math.sin(time * 0.3 + i) * 0.05
-        pos[idx * 3 + 1] = p.y
-        pos[idx * 3 + 2] = p.z
       }
       pointGeo.attributes.position.needsUpdate = true
 
@@ -330,12 +337,16 @@ export default function RiemannZeros() {
       }
       sparkGeo.attributes.position.needsUpdate = true
 
+      // Main rotation
       const rot = time * 0.18
       pointCloud.rotation.y = rot
       nearLines.rotation.y = rot
       farLines.rotation.y = rot
       pulses.rotation.y = rot
       sparks.rotation.y = rot
+
+      // Second spiral rotates asynchronously (opposite + different speed)
+      pointCloud2.rotation.y = -time * 0.11
 
       camera.position.x = Math.sin(time * 0.1) * 1.6
       camera.position.y = Math.sin(time * 0.07) * 0.7
@@ -361,6 +372,8 @@ export default function RiemannZeros() {
       renderer.dispose()
       pointGeo.dispose()
       pointMat.dispose()
+      pointGeo2.dispose()
+      pointMat2.dispose()
       nearGeo.dispose()
       nearMat.dispose()
       farGeo.dispose()
