@@ -156,47 +156,46 @@ export default function RiemannZeros() {
     const pointCloud2 = new THREE.Points(pointGeo2, pointMat2)
     scene.add(pointCloud2)
 
-    // Denser near connections (connect to next 1-3)
+    // Sparse local connections (only sometimes)
     const nearCurves: THREE.Vector3[] = []
     const nearBase: THREE.Vector3[] = []
     for (let i = 0; i < points.length - 1; i++) {
-      const span = 1 + Math.floor(Math.random() * 3)
-      for (let s = 1; s <= span; s++) {
-        const j = Math.min(i + s, points.length - 1)
-        if (j === i) continue
-        const a = points[i]
-        const b = points[j]
-        const mid = a.clone().lerp(b, 0.5)
-        mid.x += (Math.random() - 0.5) * 0.7
-        mid.y += (Math.random() - 0.5) * 0.35
-        mid.z += (Math.random() - 0.5) * 0.5
-        const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
-        const pts = curve.getPoints(7)
-        nearCurves.push(...pts)
-        nearBase.push(...pts.map(p => p.clone()))
-      }
-    }
-
-    // More far connections
-    const farCurves: THREE.Vector3[] = []
-    for (let i = 0; i < points.length; i += 2) {
+      if (Math.random() > 0.45) continue
+      const j = Math.min(i + 1, points.length - 1)
       const a = points[i]
-      const j = Math.min(i + 4 + Math.floor(Math.random() * 10), points.length - 1)
-      if (j <= i) continue
       const b = points[j]
       const mid = a.clone().lerp(b, 0.5)
-      mid.x += (Math.random() - 0.5) * 1.8
-      mid.y += (Math.random() - 0.5) * 0.9
-      mid.z += (Math.random() - 0.5) * 1.3
+      mid.x += (Math.random() - 0.5) * 0.5
+      mid.y += (Math.random() - 0.5) * 0.25
+      mid.z += (Math.random() - 0.5) * 0.4
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
-      farCurves.push(...curve.getPoints(6))
+      const pts = curve.getPoints(6)
+      nearCurves.push(...pts)
+      nearBase.push(...pts.map(p => p.clone()))
+    }
+
+    // Many random inter-level (long-range) connections
+    const farCurves: THREE.Vector3[] = []
+    const linkCount = 140
+    for (let k = 0; k < linkCount; k++) {
+      const i = Math.floor(Math.random() * points.length)
+      let j = Math.floor(Math.random() * points.length)
+      if (Math.abs(i - j) < 4) j = (j + 8 + Math.floor(Math.random() * 20)) % points.length
+      const a = points[i]
+      const b = points[j]
+      const mid = a.clone().lerp(b, 0.5)
+      mid.x += (Math.random() - 0.5) * 2.2
+      mid.y += (Math.random() - 0.5) * 1.4
+      mid.z += (Math.random() - 0.5) * 1.6
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+      farCurves.push(...curve.getPoints(7))
     }
 
     const nearGeo = new THREE.BufferGeometry().setFromPoints(nearCurves)
     const nearMat = new THREE.LineBasicMaterial({
       color: 0x8877cc,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.18,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -205,9 +204,9 @@ export default function RiemannZeros() {
 
     const farGeo = new THREE.BufferGeometry().setFromPoints(farCurves)
     const farMat = new THREE.LineBasicMaterial({
-      color: 0x554488,
+      color: 0x6a5a99,
       transparent: true,
-      opacity: 0.08,
+      opacity: 0.11,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -215,21 +214,21 @@ export default function RiemannZeros() {
     scene.add(farLines)
 
     // Bright pulses
-    const pulseCount = 60
+    const pulseCount = 55
     const pulseGeo = new THREE.BufferGeometry()
     const pulsePos = new Float32Array(pulseCount * 3)
     const pulsePhase = new Float32Array(pulseCount)
     const pulseSpeed = new Float32Array(pulseCount)
     for (let i = 0; i < pulseCount; i++) {
       pulsePhase[i] = Math.random()
-      pulseSpeed[i] = 0.06 + Math.random() * 0.1
+      pulseSpeed[i] = 0.05 + Math.random() * 0.09
     }
     pulseGeo.setAttribute('position', new THREE.BufferAttribute(pulsePos, 3))
     const pulseMat = new THREE.PointsMaterial({
       color: 0xc8c0e8,
-      size: 0.14,
+      size: 0.13,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.85,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -237,7 +236,7 @@ export default function RiemannZeros() {
     scene.add(pulses)
 
     // Small sparks
-    const sparkCount = 90
+    const sparkCount = 80
     const sparkGeo = new THREE.BufferGeometry()
     const sparkPos = new Float32Array(sparkCount * 3)
     const sparkPhase = new Float32Array(sparkCount)
@@ -247,9 +246,9 @@ export default function RiemannZeros() {
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3))
     const sparkMat = new THREE.PointsMaterial({
       color: 0x9988bb,
-      size: 0.038,
+      size: 0.035,
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.35,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -257,7 +256,7 @@ export default function RiemannZeros() {
     scene.add(sparks)
 
     // Ambient dust
-    const ambientCount = 280
+    const ambientCount = 260
     const ambientPos = new Float32Array(ambientCount * 3)
     for (let i = 0; i < ambientCount; i++) {
       ambientPos[i * 3] = (Math.random() - 0.5) * 20
@@ -268,9 +267,9 @@ export default function RiemannZeros() {
     ambientGeo.setAttribute('position', new THREE.BufferAttribute(ambientPos, 3))
     const ambientMat = new THREE.PointsMaterial({
       color: 0x3a3055,
-      size: 0.03,
+      size: 0.028,
       transparent: true,
-      opacity: 0.2,
+      opacity: 0.18,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -326,19 +325,20 @@ export default function RiemannZeros() {
       const nearPos = nearGeo.attributes.position.array as Float32Array
       for (let i = 0; i < nearBase.length; i++) {
         const base = nearBase[i]
-        const wave = Math.sin(time * 1.1 + i * 0.06) * 0.09
-        const wave2 = Math.cos(time * 0.65 + i * 0.035) * 0.055
+        const wave = Math.sin(time * 1.0 + i * 0.05) * 0.07
+        const wave2 = Math.cos(time * 0.6 + i * 0.03) * 0.04
         nearPos[i * 3] = base.x + wave
-        nearPos[i * 3 + 1] = base.y + wave2 * 0.5
-        nearPos[i * 3 + 2] = base.z + wave * 0.55
+        nearPos[i * 3 + 1] = base.y + wave2 * 0.4
+        nearPos[i * 3 + 2] = base.z + wave * 0.45
       }
       nearGeo.attributes.position.needsUpdate = true
 
       const pPos = pulseGeo.attributes.position.array as Float32Array
+      const allCurves = [...nearCurves, ...farCurves]
       for (let i = 0; i < pulseCount; i++) {
         const tPulse = (pulsePhase[i] + time * pulseSpeed[i]) % 1
-        const idx = Math.floor(tPulse * (nearCurves.length - 1))
-        const pt = nearCurves[Math.max(0, Math.min(idx, nearCurves.length - 1))]
+        const idx = Math.floor(tPulse * (allCurves.length - 1))
+        const pt = allCurves[Math.max(0, Math.min(idx, allCurves.length - 1))]
         pPos[i * 3] = pt.x
         pPos[i * 3 + 1] = pt.y
         pPos[i * 3 + 2] = pt.z
@@ -347,26 +347,26 @@ export default function RiemannZeros() {
 
       const sPos = sparkGeo.attributes.position.array as Float32Array
       for (let i = 0; i < sparkCount; i++) {
-        const tSpark = (sparkPhase[i] + time * 0.03) % 1
-        const idx = Math.floor(tSpark * (nearCurves.length - 1))
-        const pt = nearCurves[Math.max(0, Math.min(idx, nearCurves.length - 1))]
+        const tSpark = (sparkPhase[i] + time * 0.025) % 1
+        const idx = Math.floor(tSpark * (allCurves.length - 1))
+        const pt = allCurves[Math.max(0, Math.min(idx, allCurves.length - 1))]
         sPos[i * 3] = pt.x + (Math.random() - 0.5) * 0.1
-        sPos[i * 3 + 1] = pt.y + (Math.random() - 0.5) * 0.07
-        sPos[i * 3 + 2] = pt.z + (Math.random() - 0.5) * 0.09
+        sPos[i * 3 + 1] = pt.y + (Math.random() - 0.5) * 0.06
+        sPos[i * 3 + 2] = pt.z + (Math.random() - 0.5) * 0.08
       }
       sparkGeo.attributes.position.needsUpdate = true
 
-      const rot = time * 0.16
+      const rot = time * 0.15
       pointCloud.rotation.y = rot
       nearLines.rotation.y = rot
       farLines.rotation.y = rot
       pulses.rotation.y = rot
       sparks.rotation.y = rot
 
-      pointCloud2.rotation.y = -time * 0.1
+      pointCloud2.rotation.y = -time * 0.09
 
-      camera.position.x = Math.sin(time * 0.09) * 1.5
-      camera.position.y = Math.sin(time * 0.06) * 0.6
+      camera.position.x = Math.sin(time * 0.08) * 1.4
+      camera.position.y = Math.sin(time * 0.05) * 0.55
       camera.lookAt(0, 0, 0)
 
       pointMat.uniforms.uTime.value = time
