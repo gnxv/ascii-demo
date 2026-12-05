@@ -80,7 +80,7 @@ export default function RiemannZeros() {
       return 1
     }
 
-    // Main points — Ne III palette with fade at ends
+    // Main points — deep violet-indigo with silver accents
     const pointGeo = new THREE.BufferGeometry().setFromPoints(points)
     const sizes = new Float32Array(points.length)
     const colors = new Float32Array(points.length * 3)
@@ -89,8 +89,8 @@ export default function RiemannZeros() {
       const t = i / (points.length - 1)
       const fade = fadeAt(t)
       sizes[i] = (0.09 + depth * 0.2) * (0.35 + fade * 0.65)
-      const hue = 0.48 + Math.sin(t * Math.PI * 2) * 0.12 + depth * 0.08
-      const c = new THREE.Color().setHSL(hue, 0.72, (0.52 + depth * 0.18) * (0.6 + fade * 0.4))
+      const hue = 0.72 + Math.sin(t * Math.PI * 1.5) * 0.06 + depth * 0.04
+      const c = new THREE.Color().setHSL(hue, 0.55, (0.48 + depth * 0.22) * (0.65 + fade * 0.35))
       colors[i * 3] = c.r
       colors[i * 3 + 1] = c.g
       colors[i * 3 + 2] = c.b
@@ -132,7 +132,7 @@ export default function RiemannZeros() {
     const pointCloud = new THREE.Points(pointGeo, pointMat)
     scene.add(pointCloud)
 
-    // Second spiral with fade
+    // Second spiral — cooler indigo
     const pointGeo2 = new THREE.BufferGeometry().setFromPoints(points2)
     const sizes2 = new Float32Array(points2.length)
     const colors2 = new Float32Array(points2.length * 3)
@@ -141,8 +141,8 @@ export default function RiemannZeros() {
       const t = i / (points2.length - 1)
       const fade = fadeAt(t)
       sizes2[i] = (0.05 + depth * 0.14) * (0.4 + fade * 0.6)
-      const hue = 0.58 + Math.sin(t * Math.PI) * 0.1
-      const c = new THREE.Color().setHSL(hue, 0.55, (0.36 + depth * 0.14) * (0.55 + fade * 0.45))
+      const hue = 0.68 + Math.sin(t * Math.PI) * 0.05
+      const c = new THREE.Color().setHSL(hue, 0.42, (0.32 + depth * 0.12) * (0.6 + fade * 0.4))
       colors2[i * 3] = c.r
       colors2[i * 3 + 1] = c.g
       colors2[i * 3 + 2] = c.b
@@ -185,9 +185,9 @@ export default function RiemannZeros() {
 
     const nearGeo = new THREE.BufferGeometry().setFromPoints(nearCurves)
     const nearMat = new THREE.LineBasicMaterial({
-      color: 0x4ecdc4,
+      color: 0x8877cc,
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.28,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -196,16 +196,16 @@ export default function RiemannZeros() {
 
     const farGeo = new THREE.BufferGeometry().setFromPoints(farCurves)
     const farMat = new THREE.LineBasicMaterial({
-      color: 0x3a6a88,
+      color: 0x554488,
       transparent: true,
-      opacity: 0.11,
+      opacity: 0.1,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
     const farLines = new THREE.Line(farGeo, farMat)
     scene.add(farLines)
 
-    // Bright pulses
+    // Bright pulses — soft silver-lavender
     const pulseCount = 55
     const pulseGeo = new THREE.BufferGeometry()
     const pulsePos = new Float32Array(pulseCount * 3)
@@ -217,10 +217,10 @@ export default function RiemannZeros() {
     }
     pulseGeo.setAttribute('position', new THREE.BufferAttribute(pulsePos, 3))
     const pulseMat = new THREE.PointsMaterial({
-      color: 0x7ee8e0,
+      color: 0xc8c0e8,
       size: 0.16,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.92,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -237,10 +237,10 @@ export default function RiemannZeros() {
     }
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3))
     const sparkMat = new THREE.PointsMaterial({
-      color: 0x5a9aaa,
+      color: 0x9988bb,
       size: 0.045,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.45,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -258,10 +258,10 @@ export default function RiemannZeros() {
     const ambientGeo = new THREE.BufferGeometry()
     ambientGeo.setAttribute('position', new THREE.BufferAttribute(ambientPos, 3))
     const ambientMat = new THREE.PointsMaterial({
-      color: 0x2a4a55,
+      color: 0x3a3055,
       size: 0.035,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.25,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
