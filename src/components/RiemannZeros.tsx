@@ -72,14 +72,17 @@ export default function RiemannZeros() {
       ))
     })
 
-    // Main points
+    // Main points — Ne III palette (cyan/teal core, extended to blue and magenta)
     const pointGeo = new THREE.BufferGeometry().setFromPoints(points)
     const sizes = new Float32Array(points.length)
     const colors = new Float32Array(points.length * 3)
     points.forEach((p, i) => {
       const depth = (p.z + 7) / 14
+      const t = i / points.length
       sizes[i] = 0.09 + depth * 0.2
-      const c = new THREE.Color().setHSL(0.52 + depth * 0.18, 0.65, 0.55 + depth * 0.2)
+      // Ne III: teal-cyan core, swing to deeper blue and soft magenta
+      const hue = 0.48 + Math.sin(t * Math.PI * 2) * 0.12 + depth * 0.08
+      const c = new THREE.Color().setHSL(hue, 0.72, 0.52 + depth * 0.18)
       colors[i * 3] = c.r
       colors[i * 3 + 1] = c.g
       colors[i * 3 + 2] = c.b
@@ -121,14 +124,16 @@ export default function RiemannZeros() {
     const pointCloud = new THREE.Points(pointGeo, pointMat)
     scene.add(pointCloud)
 
-    // Second spiral as separate object (async rotation)
+    // Second spiral — cooler / more violet side of Ne III
     const pointGeo2 = new THREE.BufferGeometry().setFromPoints(points2)
     const sizes2 = new Float32Array(points2.length)
     const colors2 = new Float32Array(points2.length * 3)
     points2.forEach((p, i) => {
       const depth = (p.z + 7) / 14
+      const t = i / points2.length
       sizes2[i] = 0.05 + depth * 0.14
-      const c = new THREE.Color().setHSL(0.62, 0.5, 0.38 + depth * 0.15)
+      const hue = 0.58 + Math.sin(t * Math.PI) * 0.1
+      const c = new THREE.Color().setHSL(hue, 0.55, 0.36 + depth * 0.14)
       colors2[i * 3] = c.r
       colors2[i * 3 + 1] = c.g
       colors2[i * 3 + 2] = c.b
@@ -171,9 +176,9 @@ export default function RiemannZeros() {
 
     const nearGeo = new THREE.BufferGeometry().setFromPoints(nearCurves)
     const nearMat = new THREE.LineBasicMaterial({
-      color: 0x77aacc,
+      color: 0x4ecdc4,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.3,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -182,9 +187,9 @@ export default function RiemannZeros() {
 
     const farGeo = new THREE.BufferGeometry().setFromPoints(farCurves)
     const farMat = new THREE.LineBasicMaterial({
-      color: 0x445566,
+      color: 0x3a6a88,
       transparent: true,
-      opacity: 0.12,
+      opacity: 0.11,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -203,7 +208,7 @@ export default function RiemannZeros() {
     }
     pulseGeo.setAttribute('position', new THREE.BufferAttribute(pulsePos, 3))
     const pulseMat = new THREE.PointsMaterial({
-      color: 0xccddff,
+      color: 0x7ee8e0,
       size: 0.16,
       transparent: true,
       opacity: 0.95,
@@ -223,7 +228,7 @@ export default function RiemannZeros() {
     }
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3))
     const sparkMat = new THREE.PointsMaterial({
-      color: 0x8899aa,
+      color: 0x5a9aaa,
       size: 0.045,
       transparent: true,
       opacity: 0.5,
@@ -244,10 +249,10 @@ export default function RiemannZeros() {
     const ambientGeo = new THREE.BufferGeometry()
     ambientGeo.setAttribute('position', new THREE.BufferAttribute(ambientPos, 3))
     const ambientMat = new THREE.PointsMaterial({
-      color: 0x3a4a55,
+      color: 0x2a4a55,
       size: 0.035,
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.28,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -345,7 +350,7 @@ export default function RiemannZeros() {
       pulses.rotation.y = rot
       sparks.rotation.y = rot
 
-      // Second spiral rotates asynchronously (opposite + different speed)
+      // Second spiral rotates asynchronously
       pointCloud2.rotation.y = -time * 0.11
 
       camera.position.x = Math.sin(time * 0.1) * 1.6
