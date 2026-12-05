@@ -72,17 +72,25 @@ export default function RiemannZeros() {
       ))
     })
 
-    // Main points — Ne III palette (cyan/teal core, extended to blue and magenta)
+    // Fade function for start/end
+    const fadeAt = (t: number) => {
+      const edge = 0.12
+      if (t < edge) return t / edge
+      if (t > 1 - edge) return (1 - t) / edge
+      return 1
+    }
+
+    // Main points — Ne III palette with fade at ends
     const pointGeo = new THREE.BufferGeometry().setFromPoints(points)
     const sizes = new Float32Array(points.length)
     const colors = new Float32Array(points.length * 3)
     points.forEach((p, i) => {
       const depth = (p.z + 7) / 14
-      const t = i / points.length
-      sizes[i] = 0.09 + depth * 0.2
-      // Ne III: teal-cyan core, swing to deeper blue and soft magenta
+      const t = i / (points.length - 1)
+      const fade = fadeAt(t)
+      sizes[i] = (0.09 + depth * 0.2) * (0.35 + fade * 0.65)
       const hue = 0.48 + Math.sin(t * Math.PI * 2) * 0.12 + depth * 0.08
-      const c = new THREE.Color().setHSL(hue, 0.72, 0.52 + depth * 0.18)
+      const c = new THREE.Color().setHSL(hue, 0.72, (0.52 + depth * 0.18) * (0.6 + fade * 0.4))
       colors[i * 3] = c.r
       colors[i * 3 + 1] = c.g
       colors[i * 3 + 2] = c.b
@@ -124,16 +132,17 @@ export default function RiemannZeros() {
     const pointCloud = new THREE.Points(pointGeo, pointMat)
     scene.add(pointCloud)
 
-    // Second spiral — cooler / more violet side of Ne III
+    // Second spiral with fade
     const pointGeo2 = new THREE.BufferGeometry().setFromPoints(points2)
     const sizes2 = new Float32Array(points2.length)
     const colors2 = new Float32Array(points2.length * 3)
     points2.forEach((p, i) => {
       const depth = (p.z + 7) / 14
-      const t = i / points2.length
-      sizes2[i] = 0.05 + depth * 0.14
+      const t = i / (points2.length - 1)
+      const fade = fadeAt(t)
+      sizes2[i] = (0.05 + depth * 0.14) * (0.4 + fade * 0.6)
       const hue = 0.58 + Math.sin(t * Math.PI) * 0.1
-      const c = new THREE.Color().setHSL(hue, 0.55, 0.36 + depth * 0.14)
+      const c = new THREE.Color().setHSL(hue, 0.55, (0.36 + depth * 0.14) * (0.55 + fade * 0.45))
       colors2[i * 3] = c.r
       colors2[i * 3 + 1] = c.g
       colors2[i * 3 + 2] = c.b
