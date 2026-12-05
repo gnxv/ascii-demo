@@ -217,6 +217,21 @@ export default function RiemannZeros() {
       nearBase2.push(...pts.map(p => p.clone()))
     }
 
+    // Few cross links between spirals (~10)
+    const crossCurves: THREE.Vector3[] = []
+    for (let k = 0; k < 10; k++) {
+      const i = Math.floor(Math.random() * points.length)
+      const j = Math.min(i + Math.floor(Math.random() * 5), points2.length - 1)
+      const a = points[i]
+      const b = points2[j]
+      const mid = a.clone().lerp(b, 0.5)
+      mid.x += (Math.random() - 0.5) * 0.8
+      mid.y += (Math.random() - 0.5) * 0.4
+      mid.z += (Math.random() - 0.5) * 0.6
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+      crossCurves.push(...curve.getPoints(6))
+    }
+
     const nearGeo = new THREE.BufferGeometry().setFromPoints(nearCurves)
     const nearMat = new THREE.LineBasicMaterial({
       color: 0x8877cc,
@@ -250,8 +265,19 @@ export default function RiemannZeros() {
     const nearLines2 = new THREE.Line(nearGeo2, nearMat2)
     scene.add(nearLines2)
 
-    // Bright pulses (main)
-    const pulseCount = 50
+    const crossGeo = new THREE.BufferGeometry().setFromPoints(crossCurves)
+    const crossMat = new THREE.LineBasicMaterial({
+      color: 0x5a4a77,
+      transparent: true,
+      opacity: 0.09,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    const crossLines = new THREE.Line(crossGeo, crossMat)
+    scene.add(crossLines)
+
+    // Bright pulses (main only — large)
+    const pulseCount = 40
     const pulseGeo = new THREE.BufferGeometry()
     const pulsePos = new Float32Array(pulseCount * 3)
     const pulsePhase = new Float32Array(pulseCount)
@@ -263,37 +289,41 @@ export default function RiemannZeros() {
     pulseGeo.setAttribute('position', new THREE.BufferAttribute(pulsePos, 3))
     const pulseMat = new THREE.PointsMaterial({
       color: 0xc8c0e8,
-      size: 0.15,
+      size: 0.14,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.88,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
     const pulses = new THREE.Points(pulseGeo, pulseMat)
     scene.add(pulses)
 
-    // Small sparks
-    const sparkCount = 70
-    const sparkGeo = new THREE.BufferGeometry()
-    const sparkPos = new Float32Array(sparkCount * 3)
-    const sparkPhase = new Float32Array(sparkCount)
-    for (let i = 0; i < sparkCount; i++) {
-      sparkPhase[i] = Math.random()
+    // Small runners on mid + cross + second spiral
+    const smallCount = 32
+    const smallGeo = new THREE.BufferGeometry()
+    const smallPos = new Float32Array(smallCount * 3)
+    const smallPhase = new Float32Array(smallCount)
+    const smallSpeed = new Float32Array(smallCount)
+    const smallLane = new Uint8Array(smallCount) // 0=mid, 1=cross, 2=second
+    for (let i = 0; i < smallCount; i++) {
+      smallPhase[i] = Math.random()
+      smallSpeed[i] = 0.04 + Math.random() * 0.06
+      smallLane[i] = Math.floor(Math.random() * 3)
     }
-    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3))
-    const sparkMat = new THREE.PointsMaterial({
+    smallGeo.setAttribute('position', new THREE.BufferAttribute(smallPos, 3))
+    const smallMat = new THREE.PointsMaterial({
       color: 0x9988bb,
-      size: 0.04,
+      size: 0.038,
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.45,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
-    const sparks = new THREE.Points(sparkGeo, sparkMat)
-    scene.add(sparks)
+    const smallRunners = new THREE.Points(smallGeo, smallMat)
+    scene.add(smallRunners)
 
     // Ambient dust
-    const ambientCount = 260
+    const ambientCount = 240
     const ambientPos = new Float32Array(ambientCount * 3)
     for (let i = 0; i < ambientCount; i++) {
       ambientPos[i * 3] = (Math.random() - 0.5) * 20
@@ -304,9 +334,9 @@ export default function RiemannZeros() {
     ambientGeo.setAttribute('position', new THREE.BufferAttribute(ambientPos, 3))
     const ambientMat = new THREE.PointsMaterial({
       color: 0x3a3055,
-      size: 0.032,
+      size: 0.03,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.2,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -394,7 +424,7 @@ export default function RiemannZeros() {
       }
       nearGeo2.attributes.position.needsUpdate = true
 
-      // Pulses
+      // Large pulses only on main near
       const pPos = pulseGeo.attributes.position.array as Float32Array
       for (let i = 0; i < pulseCount; i++) {
         const tPulse = (pulsePhase[i] + time * pulseSpeed[i]) % 1
@@ -406,27 +436,32 @@ export default function RiemannZeros() {
       }
       pulseGeo.attributes.position.needsUpdate = true
 
-      // Sparks
-      const sPos = sparkGeo.attributes.position.array as Float32Array
-      for (let i = 0; i < sparkCount; i++) {
-        const tSpark = (sparkPhase[i] + time * 0.035) % 1
-        const idx = Math.floor(tSpark * (nearCurves.length - 1))
-        const pt = nearCurves[Math.max(0, Math.min(idx, nearCurves.length - 1))]
-        sPos[i * 3] = pt.x + (Math.random() - 0.5) * 0.12
-        sPos[i * 3 + 1] = pt.y + (Math.random() - 0.5) * 0.08
-        sPos[i * 3 + 2] = pt.z + (Math.random() - 0.5) * 0.1
+      // Small runners on mid / cross / second
+      const sPos = smallGeo.attributes.position.array as Float32Array
+      for (let i = 0; i < smallCount; i++) {
+        const t = (smallPhase[i] + time * smallSpeed[i]) % 1
+        let pts: THREE.Vector3[]
+        if (smallLane[i] === 0) pts = midCurves
+        else if (smallLane[i] === 1) pts = crossCurves
+        else pts = nearCurves2
+        if (pts.length < 2) continue
+        const idx = Math.floor(t * (pts.length - 1))
+        const pt = pts[Math.max(0, Math.min(idx, pts.length - 1))]
+        sPos[i * 3] = pt.x
+        sPos[i * 3 + 1] = pt.y
+        sPos[i * 3 + 2] = pt.z
       }
-      sparkGeo.attributes.position.needsUpdate = true
+      smallGeo.attributes.position.needsUpdate = true
 
       const rot = time * 0.16
       pointCloud.rotation.y = rot
       nearLines.rotation.y = rot
       midLines.rotation.y = rot
       pulses.rotation.y = rot
-      sparks.rotation.y = rot
 
       pointCloud2.rotation.y = -time * 0.09
       nearLines2.rotation.y = -time * 0.09
+      crossLines.rotation.y = (rot - time * 0.09) * 0.5
 
       camera.position.x = Math.sin(time * 0.09) * 1.5
       camera.position.y = Math.sin(time * 0.06) * 0.6
@@ -460,10 +495,12 @@ export default function RiemannZeros() {
       midMat.dispose()
       nearGeo2.dispose()
       nearMat2.dispose()
+      crossGeo.dispose()
+      crossMat.dispose()
       pulseGeo.dispose()
       pulseMat.dispose()
-      sparkGeo.dispose()
-      sparkMat.dispose()
+      smallGeo.dispose()
+      smallMat.dispose()
       ambientGeo.dispose()
       ambientMat.dispose()
       if (renderer.domElement.parentNode) {
