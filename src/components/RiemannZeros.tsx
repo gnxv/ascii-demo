@@ -50,7 +50,6 @@ export default function RiemannZeros() {
     const points: THREE.Vector3[] = []
     const phases: number[] = []
     zeros.forEach((im, i) => {
-      // t based on actual imaginary part (correct spacing)
       const t = (im - minIm) / imRange
       const angle = t * Math.PI * 5.2
       const radius = 1.8 + t * 5.4
@@ -63,8 +62,9 @@ export default function RiemannZeros() {
       phases.push(Math.random() * Math.PI * 2)
     })
 
-    // Second spiral (also with correct spacing, opposite)
+    // Second spiral (correct spacing, opposite)
     const points2: THREE.Vector3[] = []
+    const phases2: number[] = []
     zeros.forEach((im, i) => {
       const t = (im - minIm) / imRange
       const angle = -t * Math.PI * 3.8
@@ -75,9 +75,9 @@ export default function RiemannZeros() {
         y,
         Math.sin(angle) * radius * 0.52
       ))
+      phases2.push(Math.random() * Math.PI * 2)
     })
 
-    // Fade function for start/end
     const fadeAt = (t: number) => {
       const edge = 0.1
       if (t < edge) return t / edge
@@ -137,7 +137,7 @@ export default function RiemannZeros() {
     const pointCloud = new THREE.Points(pointGeo, pointMat)
     scene.add(pointCloud)
 
-    // Second spiral
+    // Second spiral points (smaller, dimmer)
     const pointGeo2 = new THREE.BufferGeometry().setFromPoints(points2)
     const sizes2 = new Float32Array(points2.length)
     const colors2 = new Float32Array(points2.length * 3)
@@ -145,9 +145,9 @@ export default function RiemannZeros() {
       const depth = (p.z + 7) / 14
       const t = (zeros[i] - minIm) / imRange
       const fade = fadeAt(t)
-      sizes2[i] = (0.05 + depth * 0.14) * (0.45 + fade * 0.55)
-      const hue = 0.68 + Math.sin(t * Math.PI) * 0.05
-      const c = new THREE.Color().setHSL(hue, 0.42, (0.32 + depth * 0.12) * (0.6 + fade * 0.4))
+      sizes2[i] = (0.045 + depth * 0.1) * (0.5 + fade * 0.5)
+      const hue = 0.68 + Math.sin(t * Math.PI) * 0.04
+      const c = new THREE.Color().setHSL(hue, 0.38, (0.28 + depth * 0.1) * (0.55 + fade * 0.35))
       colors2[i * 3] = c.r
       colors2[i * 3 + 1] = c.g
       colors2[i * 3 + 2] = c.b
@@ -158,7 +158,7 @@ export default function RiemannZeros() {
     const pointCloud2 = new THREE.Points(pointGeo2, pointMat2)
     scene.add(pointCloud2)
 
-    // Near connections
+    // Near connections (main)
     const nearCurves: THREE.Vector3[] = []
     const nearBase: THREE.Vector3[] = []
     for (let i = 0; i < points.length - 1; i++) {
@@ -174,7 +174,7 @@ export default function RiemannZeros() {
       nearBase.push(...pts.map(p => p.clone()))
     }
 
-    // Far weak connections
+    // Far weak connections (main)
     const farCurves: THREE.Vector3[] = []
     for (let i = 0; i < points.length; i += 4) {
       const a = points[i]
@@ -186,6 +186,23 @@ export default function RiemannZeros() {
       mid.z += (Math.random() - 0.5) * 1.2
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
       farCurves.push(...curve.getPoints(6))
+    }
+
+    // Second spiral connections (fewer, subtler)
+    const nearCurves2: THREE.Vector3[] = []
+    const nearBase2: THREE.Vector3[] = []
+    for (let i = 0; i < points2.length - 1; i++) {
+      if (Math.random() > 0.7) continue
+      const a = points2[i]
+      const b = points2[Math.min(i + 1, points2.length - 1)]
+      const mid = a.clone().lerp(b, 0.5)
+      mid.x += (Math.random() - 0.5) * 0.5
+      mid.y += (Math.random() - 0.5) * 0.25
+      mid.z += (Math.random() - 0.5) * 0.4
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+      const pts = curve.getPoints(6)
+      nearCurves2.push(...pts)
+      nearBase2.push(...pts.map(p => p.clone()))
     }
 
     const nearGeo = new THREE.BufferGeometry().setFromPoints(nearCurves)
@@ -210,7 +227,18 @@ export default function RiemannZeros() {
     const farLines = new THREE.Line(farGeo, farMat)
     scene.add(farLines)
 
-    // Bright pulses
+    const nearGeo2 = new THREE.BufferGeometry().setFromPoints(nearCurves2)
+    const nearMat2 = new THREE.LineBasicMaterial({
+      color: 0x6a5a88,
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    const nearLines2 = new THREE.Line(nearGeo2, nearMat2)
+    scene.add(nearLines2)
+
+    // Bright pulses (main)
     const pulseCount = 50
     const pulseGeo = new THREE.BufferGeometry()
     const pulsePos = new Float32Array(pulseCount * 3)
@@ -294,7 +322,7 @@ export default function RiemannZeros() {
       if (!visible.current) return
       time += 0.0055
 
-      // Breathing + mouse repulsion
+      // Main breathing + mouse
       const pos = pointGeo.attributes.position.array as Float32Array
       const mouseWorld = new THREE.Vector3(mouse.x * 6, mouse.y * 4, 0)
       for (let i = 0; i < points.length; i++) {
@@ -320,7 +348,18 @@ export default function RiemannZeros() {
       }
       pointGeo.attributes.position.needsUpdate = true
 
-      // Wave on lines
+      // Second spiral gentle breathing
+      const pos2 = pointGeo2.attributes.position.array as Float32Array
+      for (let i = 0; i < points2.length; i++) {
+        const p = points2[i]
+        const breathe = Math.sin(time * 0.45 + phases2[i]) * 0.05
+        pos2[i * 3] = p.x + breathe * 0.15
+        pos2[i * 3 + 1] = p.y + Math.sin(time * 0.3 + phases2[i] * 0.8) * 0.03
+        pos2[i * 3 + 2] = p.z + breathe * 0.1
+      }
+      pointGeo2.attributes.position.needsUpdate = true
+
+      // Wave on main lines
       const nearPos = nearGeo.attributes.position.array as Float32Array
       for (let i = 0; i < nearBase.length; i++) {
         const base = nearBase[i]
@@ -331,6 +370,17 @@ export default function RiemannZeros() {
         nearPos[i * 3 + 2] = base.z + wave * 0.6
       }
       nearGeo.attributes.position.needsUpdate = true
+
+      // Subtle wave on second spiral lines
+      const nearPos2 = nearGeo2.attributes.position.array as Float32Array
+      for (let i = 0; i < nearBase2.length; i++) {
+        const base = nearBase2[i]
+        const wave = Math.sin(time * 0.7 + i * 0.05) * 0.06
+        nearPos2[i * 3] = base.x + wave * 0.6
+        nearPos2[i * 3 + 1] = base.y + wave * 0.3
+        nearPos2[i * 3 + 2] = base.z + wave * 0.4
+      }
+      nearGeo2.attributes.position.needsUpdate = true
 
       // Pulses
       const pPos = pulseGeo.attributes.position.array as Float32Array
@@ -363,7 +413,8 @@ export default function RiemannZeros() {
       pulses.rotation.y = rot
       sparks.rotation.y = rot
 
-      pointCloud2.rotation.y = -time * 0.1
+      pointCloud2.rotation.y = -time * 0.09
+      nearLines2.rotation.y = -time * 0.09
 
       camera.position.x = Math.sin(time * 0.09) * 1.5
       camera.position.y = Math.sin(time * 0.06) * 0.6
@@ -395,6 +446,8 @@ export default function RiemannZeros() {
       nearMat.dispose()
       farGeo.dispose()
       farMat.dispose()
+      nearGeo2.dispose()
+      nearMat2.dispose()
       pulseGeo.dispose()
       pulseMat.dispose()
       sparkGeo.dispose()
