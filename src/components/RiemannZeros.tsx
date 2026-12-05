@@ -156,37 +156,37 @@ export default function RiemannZeros() {
     const pointCloud2 = new THREE.Points(pointGeo2, pointMat2)
     scene.add(pointCloud2)
 
-    // Sparse local connections (only sometimes)
+    // Slightly denser local connections along the spiral
     const nearCurves: THREE.Vector3[] = []
     const nearBase: THREE.Vector3[] = []
     for (let i = 0; i < points.length - 1; i++) {
-      if (Math.random() > 0.45) continue
+      if (Math.random() > 0.62) continue
       const j = Math.min(i + 1, points.length - 1)
       const a = points[i]
       const b = points[j]
       const mid = a.clone().lerp(b, 0.5)
-      mid.x += (Math.random() - 0.5) * 0.5
-      mid.y += (Math.random() - 0.5) * 0.25
-      mid.z += (Math.random() - 0.5) * 0.4
+      mid.x += (Math.random() - 0.5) * 0.45
+      mid.y += (Math.random() - 0.5) * 0.22
+      mid.z += (Math.random() - 0.5) * 0.35
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
       const pts = curve.getPoints(6)
       nearCurves.push(...pts)
       nearBase.push(...pts.map(p => p.clone()))
     }
 
-    // Many random inter-level (long-range) connections
+    // Fewer inter-level connections (~1.5x less)
     const farCurves: THREE.Vector3[] = []
-    const linkCount = 140
+    const linkCount = 93
     for (let k = 0; k < linkCount; k++) {
       const i = Math.floor(Math.random() * points.length)
       let j = Math.floor(Math.random() * points.length)
-      if (Math.abs(i - j) < 4) j = (j + 8 + Math.floor(Math.random() * 20)) % points.length
+      if (Math.abs(i - j) < 5) j = (j + 10 + Math.floor(Math.random() * 18)) % points.length
       const a = points[i]
       const b = points[j]
       const mid = a.clone().lerp(b, 0.5)
-      mid.x += (Math.random() - 0.5) * 2.2
-      mid.y += (Math.random() - 0.5) * 1.4
-      mid.z += (Math.random() - 0.5) * 1.6
+      mid.x += (Math.random() - 0.5) * 2.0
+      mid.y += (Math.random() - 0.5) * 1.3
+      mid.z += (Math.random() - 0.5) * 1.5
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
       farCurves.push(...curve.getPoints(7))
     }
@@ -195,7 +195,7 @@ export default function RiemannZeros() {
     const nearMat = new THREE.LineBasicMaterial({
       color: 0x8877cc,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.2,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -206,7 +206,7 @@ export default function RiemannZeros() {
     const farMat = new THREE.LineBasicMaterial({
       color: 0x6a5a99,
       transparent: true,
-      opacity: 0.11,
+      opacity: 0.1,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -214,21 +214,21 @@ export default function RiemannZeros() {
     scene.add(farLines)
 
     // Bright pulses
-    const pulseCount = 55
+    const pulseCount = 50
     const pulseGeo = new THREE.BufferGeometry()
     const pulsePos = new Float32Array(pulseCount * 3)
     const pulsePhase = new Float32Array(pulseCount)
     const pulseSpeed = new Float32Array(pulseCount)
     for (let i = 0; i < pulseCount; i++) {
       pulsePhase[i] = Math.random()
-      pulseSpeed[i] = 0.05 + Math.random() * 0.09
+      pulseSpeed[i] = 0.05 + Math.random() * 0.08
     }
     pulseGeo.setAttribute('position', new THREE.BufferAttribute(pulsePos, 3))
     const pulseMat = new THREE.PointsMaterial({
       color: 0xc8c0e8,
       size: 0.13,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.84,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -236,7 +236,7 @@ export default function RiemannZeros() {
     scene.add(pulses)
 
     // Small sparks
-    const sparkCount = 80
+    const sparkCount = 75
     const sparkGeo = new THREE.BufferGeometry()
     const sparkPos = new Float32Array(sparkCount * 3)
     const sparkPhase = new Float32Array(sparkCount)
@@ -246,9 +246,9 @@ export default function RiemannZeros() {
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3))
     const sparkMat = new THREE.PointsMaterial({
       color: 0x9988bb,
-      size: 0.035,
+      size: 0.034,
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.34,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -256,7 +256,7 @@ export default function RiemannZeros() {
     scene.add(sparks)
 
     // Ambient dust
-    const ambientCount = 260
+    const ambientCount = 250
     const ambientPos = new Float32Array(ambientCount * 3)
     for (let i = 0; i < ambientCount; i++) {
       ambientPos[i * 3] = (Math.random() - 0.5) * 20
@@ -269,7 +269,7 @@ export default function RiemannZeros() {
       color: 0x3a3055,
       size: 0.028,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.17,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
