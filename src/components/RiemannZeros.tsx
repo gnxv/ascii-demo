@@ -223,30 +223,32 @@ export default function RiemannZeros() {
       topMidCurves.push(...curve.getPoints(7))
     }
 
-    // Controlled medium-distance links (~20, distance 6–18, rare)
+    // Difference-based links (close to π, 2π, e, or small primes)
+    const targets = [Math.PI, Math.PI * 2, Math.E, 5, 7, 11, 13]
     const midCurves: THREE.Vector3[] = []
-    const midCount = 20
-    const used = new Set<number>()
-    for (let k = 0; k < midCount; k++) {
-      let i = Math.floor(Math.random() * (points.length - 20))
-      let attempts = 0
-      while (used.has(i) && attempts < 30) {
-        i = Math.floor(Math.random() * (points.length - 20))
-        attempts++
+    const usedPairs = new Set<string>()
+    for (let i = 0; i < zeros.length; i++) {
+      for (let j = i + 3; j < zeros.length && j < i + 25; j++) {
+        const diff = Math.abs(zeros[j] - zeros[i])
+        let best = Infinity
+        for (const t of targets) {
+          const d = Math.abs(diff - t)
+          if (d < best) best = d
+        }
+        if (best < 0.35 && midCurves.length < 40 * 8) {
+          const key = i + '-' + j
+          if (usedPairs.has(key)) continue
+          usedPairs.add(key)
+          const a = points[i]
+          const b = points[j]
+          const mid = a.clone().lerp(b, 0.5)
+          mid.x += (Math.random() - 0.5) * 0.9
+          mid.y += (Math.random() - 0.5) * 0.45
+          mid.z += (Math.random() - 0.5) * 0.65
+          const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+          midCurves.push(...curve.getPoints(7))
+        }
       }
-      if (used.has(i)) continue
-      used.add(i)
-      const offset = 6 + Math.floor(Math.random() * 13) // 6–18
-      const j = Math.min(i + offset, points.length - 1)
-      if (j === i) continue
-      const a = points[i]
-      const b = points[j]
-      const mid = a.clone().lerp(b, 0.5)
-      mid.x += (Math.random() - 0.5) * 1.1
-      mid.y += (Math.random() - 0.5) * 0.55
-      mid.z += (Math.random() - 0.5) * 0.8
-      const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
-      midCurves.push(...curve.getPoints(7))
     }
 
     // Second spiral connections (fewer, subtler)
