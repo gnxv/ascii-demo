@@ -174,18 +174,30 @@ export default function RiemannZeros() {
       nearBase.push(...pts.map(p => p.clone()))
     }
 
-    // Far weak connections (main)
-    const farCurves: THREE.Vector3[] = []
-    for (let i = 0; i < points.length; i += 4) {
+    // Controlled medium-distance links (35–45, distance 6–18, rare)
+    const midCurves: THREE.Vector3[] = []
+    const midCount = 40
+    const used = new Set<number>()
+    for (let k = 0; k < midCount; k++) {
+      let i = Math.floor(Math.random() * (points.length - 20))
+      let attempts = 0
+      while (used.has(i) && attempts < 30) {
+        i = Math.floor(Math.random() * (points.length - 20))
+        attempts++
+      }
+      if (used.has(i)) continue
+      used.add(i)
+      const offset = 6 + Math.floor(Math.random() * 13) // 6–18
+      const j = Math.min(i + offset, points.length - 1)
+      if (j === i) continue
       const a = points[i]
-      const j = Math.min(i + 5 + Math.floor(Math.random() * 6), points.length - 1)
       const b = points[j]
       const mid = a.clone().lerp(b, 0.5)
-      mid.x += (Math.random() - 0.5) * 1.6
-      mid.y += (Math.random() - 0.5) * 0.8
-      mid.z += (Math.random() - 0.5) * 1.2
+      mid.x += (Math.random() - 0.5) * 1.1
+      mid.y += (Math.random() - 0.5) * 0.55
+      mid.z += (Math.random() - 0.5) * 0.8
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
-      farCurves.push(...curve.getPoints(6))
+      midCurves.push(...curve.getPoints(7))
     }
 
     // Second spiral connections (fewer, subtler)
@@ -216,16 +228,16 @@ export default function RiemannZeros() {
     const nearLines = new THREE.Line(nearGeo, nearMat)
     scene.add(nearLines)
 
-    const farGeo = new THREE.BufferGeometry().setFromPoints(farCurves)
-    const farMat = new THREE.LineBasicMaterial({
-      color: 0x554488,
+    const midGeo = new THREE.BufferGeometry().setFromPoints(midCurves)
+    const midMat = new THREE.LineBasicMaterial({
+      color: 0x6a5a99,
       transparent: true,
-      opacity: 0.09,
+      opacity: 0.11,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
-    const farLines = new THREE.Line(farGeo, farMat)
-    scene.add(farLines)
+    const midLines = new THREE.Line(midGeo, midMat)
+    scene.add(midLines)
 
     const nearGeo2 = new THREE.BufferGeometry().setFromPoints(nearCurves2)
     const nearMat2 = new THREE.LineBasicMaterial({
@@ -409,7 +421,7 @@ export default function RiemannZeros() {
       const rot = time * 0.16
       pointCloud.rotation.y = rot
       nearLines.rotation.y = rot
-      farLines.rotation.y = rot
+      midLines.rotation.y = rot
       pulses.rotation.y = rot
       sparks.rotation.y = rot
 
@@ -444,8 +456,8 @@ export default function RiemannZeros() {
       pointMat2.dispose()
       nearGeo.dispose()
       nearMat.dispose()
-      farGeo.dispose()
-      farMat.dispose()
+      midGeo.dispose()
+      midMat.dispose()
       nearGeo2.dispose()
       nearMat2.dispose()
       pulseGeo.dispose()
