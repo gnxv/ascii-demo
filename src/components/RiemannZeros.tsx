@@ -206,6 +206,23 @@ export default function RiemannZeros() {
       topTipCurves.push(...curve.getPoints(6))
     }
 
+    // Top inter-level links on main (4 medium-distance near the end)
+    const topMidCurves: THREE.Vector3[] = []
+    for (let k = 0; k < 4; k++) {
+      const i = n - 25 + k * 3
+      const offset = 6 + Math.floor(Math.random() * 8)
+      const j = Math.min(i + offset, n - 1)
+      if (i < 0 || j <= i) continue
+      const a = points[i]
+      const b = points[j]
+      const mid = a.clone().lerp(b, 0.5)
+      mid.x += (Math.random() - 0.5) * 1.0
+      mid.y += (Math.random() - 0.5) * 0.5
+      mid.z += (Math.random() - 0.5) * 0.7
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+      topMidCurves.push(...curve.getPoints(7))
+    }
+
     // Controlled medium-distance links (~20, distance 6–18, rare)
     const midCurves: THREE.Vector3[] = []
     const midCount = 20
@@ -281,6 +298,23 @@ export default function RiemannZeros() {
       topTipCurves2.push(...curve.getPoints(5))
     }
 
+    // Top inter-level links on second spiral (4 medium-distance near the end)
+    const topMidCurves2: THREE.Vector3[] = []
+    for (let k = 0; k < 4; k++) {
+      const i = n2 - 22 + k * 3
+      const offset = 5 + Math.floor(Math.random() * 7)
+      const j = Math.min(i + offset, n2 - 1)
+      if (i < 0 || j <= i) continue
+      const a = points2[i]
+      const b = points2[j]
+      const mid = a.clone().lerp(b, 0.5)
+      mid.x += (Math.random() - 0.5) * 0.8
+      mid.y += (Math.random() - 0.5) * 0.4
+      mid.z += (Math.random() - 0.5) * 0.55
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+      topMidCurves2.push(...curve.getPoints(6))
+    }
+
     // Few cross links between spirals (~10)
     const crossCurves: THREE.Vector3[] = []
     for (let k = 0; k < 10; k++) {
@@ -329,6 +363,17 @@ export default function RiemannZeros() {
     const topTipLines = new THREE.Line(topTipGeo, topTipMat)
     scene.add(topTipLines)
 
+    const topMidGeo = new THREE.BufferGeometry().setFromPoints(topMidCurves)
+    const topMidMat = new THREE.LineBasicMaterial({
+      color: 0x6a5a99,
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    const topMidLines = new THREE.Line(topMidGeo, topMidMat)
+    scene.add(topMidLines)
+
     const midGeo = new THREE.BufferGeometry().setFromPoints(midCurves)
     const midMat = new THREE.LineBasicMaterial({
       color: 0x6a5a99,
@@ -372,6 +417,17 @@ export default function RiemannZeros() {
     })
     const topTipLines2 = new THREE.Line(topTipGeo2, topTipMat2)
     scene.add(topTipLines2)
+
+    const topMidGeo2 = new THREE.BufferGeometry().setFromPoints(topMidCurves2)
+    const topMidMat2 = new THREE.LineBasicMaterial({
+      color: 0x5a4a77,
+      transparent: true,
+      opacity: 0.08,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    const topMidLines2 = new THREE.Line(topMidGeo2, topMidMat2)
+    scene.add(topMidLines2)
 
     const crossGeo = new THREE.BufferGeometry().setFromPoints(crossCurves)
     const crossMat = new THREE.LineBasicMaterial({
@@ -566,6 +622,7 @@ export default function RiemannZeros() {
       nearLines.rotation.y = rot
       tipLines.rotation.y = rot
       topTipLines.rotation.y = rot
+      topMidLines.rotation.y = rot
       midLines.rotation.y = rot
       pulses.rotation.y = rot
 
@@ -573,6 +630,7 @@ export default function RiemannZeros() {
       nearLines2.rotation.y = -time * 0.09
       tipLines2.rotation.y = -time * 0.09
       topTipLines2.rotation.y = -time * 0.09
+      topMidLines2.rotation.y = -time * 0.09
       crossLines.rotation.y = (rot - time * 0.09) * 0.5
 
       camera.position.x = Math.sin(time * 0.09) * 1.5
@@ -607,6 +665,8 @@ export default function RiemannZeros() {
       tipMat.dispose()
       topTipGeo.dispose()
       topTipMat.dispose()
+      topMidGeo.dispose()
+      topMidMat.dispose()
       midGeo.dispose()
       midMat.dispose()
       nearGeo2.dispose()
@@ -615,6 +675,8 @@ export default function RiemannZeros() {
       tipMat2.dispose()
       topTipGeo2.dispose()
       topTipMat2.dispose()
+      topMidGeo2.dispose()
+      topMidMat2.dispose()
       crossGeo.dispose()
       crossMat.dispose()
       pulseGeo.dispose()
