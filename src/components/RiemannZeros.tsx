@@ -174,6 +174,21 @@ export default function RiemannZeros() {
       nearBase.push(...pts.map(p => p.clone()))
     }
 
+    // Tip lines on main spiral (3 short links near the start)
+    const tipCurves: THREE.Vector3[] = []
+    for (let k = 0; k < 3; k++) {
+      const i = 1 + k * 2
+      const j = Math.min(i + 2 + Math.floor(Math.random() * 3), 12)
+      const a = points[i]
+      const b = points[j]
+      const mid = a.clone().lerp(b, 0.5)
+      mid.x += (Math.random() - 0.5) * 0.5
+      mid.y += (Math.random() - 0.5) * 0.25
+      mid.z += (Math.random() - 0.5) * 0.35
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+      tipCurves.push(...curve.getPoints(6))
+    }
+
     // Controlled medium-distance links (~20, distance 6–18, rare)
     const midCurves: THREE.Vector3[] = []
     const midCount = 20
@@ -217,6 +232,21 @@ export default function RiemannZeros() {
       nearBase2.push(...pts.map(p => p.clone()))
     }
 
+    // Tip lines on second spiral (3 short links near the start)
+    const tipCurves2: THREE.Vector3[] = []
+    for (let k = 0; k < 3; k++) {
+      const i = 1 + k * 2
+      const j = Math.min(i + 2 + Math.floor(Math.random() * 3), 12)
+      const a = points2[i]
+      const b = points2[j]
+      const mid = a.clone().lerp(b, 0.5)
+      mid.x += (Math.random() - 0.5) * 0.4
+      mid.y += (Math.random() - 0.5) * 0.2
+      mid.z += (Math.random() - 0.5) * 0.3
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b)
+      tipCurves2.push(...curve.getPoints(5))
+    }
+
     // Few cross links between spirals (~10)
     const crossCurves: THREE.Vector3[] = []
     for (let k = 0; k < 10; k++) {
@@ -243,6 +273,17 @@ export default function RiemannZeros() {
     const nearLines = new THREE.Line(nearGeo, nearMat)
     scene.add(nearLines)
 
+    const tipGeo = new THREE.BufferGeometry().setFromPoints(tipCurves)
+    const tipMat = new THREE.LineBasicMaterial({
+      color: 0x7a6aaa,
+      transparent: true,
+      opacity: 0.18,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    const tipLines = new THREE.Line(tipGeo, tipMat)
+    scene.add(tipLines)
+
     const midGeo = new THREE.BufferGeometry().setFromPoints(midCurves)
     const midMat = new THREE.LineBasicMaterial({
       color: 0x6a5a99,
@@ -264,6 +305,17 @@ export default function RiemannZeros() {
     })
     const nearLines2 = new THREE.Line(nearGeo2, nearMat2)
     scene.add(nearLines2)
+
+    const tipGeo2 = new THREE.BufferGeometry().setFromPoints(tipCurves2)
+    const tipMat2 = new THREE.LineBasicMaterial({
+      color: 0x5a4a77,
+      transparent: true,
+      opacity: 0.1,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    const tipLines2 = new THREE.Line(tipGeo2, tipMat2)
+    scene.add(tipLines2)
 
     const crossGeo = new THREE.BufferGeometry().setFromPoints(crossCurves)
     const crossMat = new THREE.LineBasicMaterial({
@@ -456,11 +508,13 @@ export default function RiemannZeros() {
       const rot = time * 0.16
       pointCloud.rotation.y = rot
       nearLines.rotation.y = rot
+      tipLines.rotation.y = rot
       midLines.rotation.y = rot
       pulses.rotation.y = rot
 
       pointCloud2.rotation.y = -time * 0.09
       nearLines2.rotation.y = -time * 0.09
+      tipLines2.rotation.y = -time * 0.09
       crossLines.rotation.y = (rot - time * 0.09) * 0.5
 
       camera.position.x = Math.sin(time * 0.09) * 1.5
@@ -491,10 +545,14 @@ export default function RiemannZeros() {
       pointMat2.dispose()
       nearGeo.dispose()
       nearMat.dispose()
+      tipGeo.dispose()
+      tipMat.dispose()
       midGeo.dispose()
       midMat.dispose()
       nearGeo2.dispose()
       nearMat2.dispose()
+      tipGeo2.dispose()
+      tipMat2.dispose()
       crossGeo.dispose()
       crossMat.dispose()
       pulseGeo.dispose()
