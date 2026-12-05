@@ -174,9 +174,9 @@ export default function RiemannZeros() {
       nearBase.push(...pts.map(p => p.clone()))
     }
 
-    // Controlled medium-distance links (35–45, distance 6–18, rare)
+    // Controlled medium-distance links (~20, distance 6–18, rare)
     const midCurves: THREE.Vector3[] = []
-    const midCount = 40
+    const midCount = 20
     const used = new Set<number>()
     for (let k = 0; k < midCount; k++) {
       let i = Math.floor(Math.random() * (points.length - 20))
