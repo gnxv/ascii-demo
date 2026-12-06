@@ -535,9 +535,9 @@ export default function RiemannZeros() {
       const mouseWorld = new THREE.Vector3(mouse.x * 6, mouse.y * 4, 0)
       for (let i = 0; i < points.length; i++) {
         const p = points[i]
-        const breathe = Math.sin(time * 0.7 + phases[i]) * 0.08
+        const breathe = Math.sin(time * 1.2 + phases[i]) * 0.08
         let px = p.x + breathe * 0.2
-        let py = p.y + Math.sin(time * 0.4 + phases[i] * 1.1) * 0.05
+        let py = p.y + Math.sin(time * 0.65 + phases[i] * 1.1) * 0.05
         let pz = p.z + breathe * 0.15
 
         if (mouse.x < 10) {
@@ -560,9 +560,9 @@ export default function RiemannZeros() {
       const pos2 = pointGeo2.attributes.position.array as Float32Array
       for (let i = 0; i < points2.length; i++) {
         const p = points2[i]
-        const breathe = Math.sin(time * 0.45 + phases2[i]) * 0.05
+        const breathe = Math.sin(time * 0.75 + phases2[i]) * 0.05
         pos2[i * 3] = p.x + breathe * 0.15
-        pos2[i * 3 + 1] = p.y + Math.sin(time * 0.3 + phases2[i] * 0.8) * 0.03
+        pos2[i * 3 + 1] = p.y + Math.sin(time * 0.5 + phases2[i] * 0.8) * 0.03
         pos2[i * 3 + 2] = p.z + breathe * 0.1
       }
       pointGeo2.attributes.position.needsUpdate = true
